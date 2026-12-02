@@ -5,6 +5,11 @@ Lesetraining nach dem Tandem-Prinzip: Ein Trainer-Avatar liest mit dem Kind im T
 **App öffnen:** https://lesecoach.github.io/Lese-Tandem/
 
 ## Hinweise
+- **Kinderkonten nur auf dem Gerät:** Kinder wählen ihr Profil und tippen eine 4-stellige Geheimzahl. Der Lernstand bleibt im Browser des iPads gespeichert. Die Lehrkraft sieht alle Kinder in der Lehrkraft-Ansicht, kann Geheimzahlen zurücksetzen und Kinder löschen. Für ein anderes Gerät: „Sicherung speichern“ (Datei) und dort „Sicherung laden“ (Azure-Schlüssel und Lehrkraft-PIN sind nicht in der Datei).
+- **Stimme:** Mit Azure-Schlüssel spricht eine natürliche Azure-Stimme (Standard: Gisela, Kinderstimme). Laute wie [ʃ], [ç], [x], [ʃt] werden als Laut gesprochen. Beim gemeinsamen Lesen liest der Trainer ganze Sätze, die Markierung läuft Wort für Wort mit. Ohne Schlüssel: Gerätestimme.
+- **Fehlerkorrektur:** Die App vergleicht das Gehörte mit dem Wort, markiert die Fehlerstelle (z. B. ‹st› am Anfang, ‹ei› in der Mitte, Buchstabe am Ende) und gibt die Hilfe dazu: Hinweis auf die Stelle → Silbe mit der Fehlerstelle → ganzes Wort.
+- **Pause/Weiter** während des Lesens.
+- **24 Texte** in 8 Themen; eigene Texte legt die Lehrkraft in der Lehrkraft-Ansicht an.
 - Am iPad Safari verwenden. Mikrofon und Sprachausgabe nutzen die Funktionen des Browsers (Web Speech API).
 - Ohne Kopfhörer gibt der Trainer beim gemeinsamen Lesen nur das Tempo vor; das Mikrofon hört erst beim Allein-Lesen zu.
 - Lehrkraft-Ansicht mit PIN (wird beim ersten Öffnen festgelegt). Daten werden nur im Browser auf dem Gerät gespeichert und lassen sich als CSV exportieren.

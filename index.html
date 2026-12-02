@@ -639,6 +639,23 @@
     .azure-review { margin-top: 14px; }
     .azure-review summary { cursor: pointer; font-weight: 700; color: var(--text-muted); }
     .review-row { margin: 6px 0; font-size: 15px; }
+    .err-mark { background: #fecaca; color: #991b1b; border-bottom: 3px solid #dc2626; border-radius: 3px; font-weight: 800; }
+    .syl-mark { background: #e0f2fe; border-radius: 3px; }
+    .word-token .err-mark.grapheme-mark, .word-token .syl-mark .grapheme-mark { color: inherit; }
+    .reading-surface.paused { opacity: 0.45; filter: grayscale(0.4); }
+    .profile-grid { margin: 12px 0 18px; }
+    .profile-card { border: 2px solid var(--border-light); background: #fff; font: inherit; cursor: pointer; }
+    #pinpad-dots { display: flex; gap: 16px; justify-content: center; margin: 14px 0; }
+    #pinpad-dots span { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--primary); }
+    #pinpad-dots span.filled { background: var(--primary); }
+    #pinpad-keys { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; justify-content: center; }
+    #pinpad-keys button { height: 64px; font-size: 26px; font-weight: 700; border-radius: 14px; border: 2px solid var(--border-light); background: var(--bg-soft); cursor: pointer; font-family: inherit; }
+    #pinpad-keys button:active { background: #dbeafe; }
+    .pinpad-card { max-width: 380px; text-align: center; }
+    .row-actions { white-space: nowrap; }
+    .row-actions .btn-ghost { padding: 4px 8px; font-size: 12px; margin: 2px 0; }
+    .custom-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border-light); }
+    textarea { width: 100%; font: inherit; padding: 10px; border-radius: 10px; border: 1.5px solid var(--border-light); }
     #teacher-pin-error { color: #b91c1c; font-weight: 700; }
   </style>
 </head>
@@ -654,16 +671,17 @@
     </div>
 
     <div class="header-meta">
-      <span class="badge" id="badge-player">Sportler: Gast</span>
+      <span class="badge" id="badge-player">Sportler: –</span>
       <span class="badge" id="badge-wpm">Tempo: wird ermittelt</span>
       <span class="badge" id="badge-timer">Zeit: 00:00</span>
+      <button class="btn-ghost hidden" id="btn-logout" type="button">Abmelden</button>
       <button class="btn-ghost" id="btn-open-teacher" type="button">Lehrkraft-Ansicht</button>
     </div>
   </header>
 
   <main>
     <div class="status-banner help-active hidden" id="engine-note"></div>
-    <!-- SCHRITT 1: BEGRÜSSUNG & PERSONALISIERUNG -->
+    <!-- SCHRITT 1: ANMELDEN (KINDERKONTEN AUF DIESEM GERÄT) -->
     <section class="card" id="screen-welcome">
       <h1>Willkommen beim Tandem-Lesen</h1>
       <p>
@@ -671,12 +689,25 @@
         Ich bin dein Lesetrainer, lese mit dir im Takt und gebe dir Tipps bei schwierigen Buchstabengruppen.
         Fehler gehören beim Training ganz normal dazu.
       </p>
+      <h2>Wer liest heute?</h2>
+      <p class="small-note hidden" id="profile-empty">Noch kein Kind angelegt. Tippe auf „Ich bin neu hier“.</p>
+      <div class="avatar-grid profile-grid" id="profile-list"></div>
+      <button class="btn btn-secondary" id="btn-new-child" type="button">Ich bin neu hier</button>
 
+      <div class="status-banner help-active hidden" id="mic-warning">
+        <span>Dieser Browser kann nicht zuhören (keine Spracherkennung). Die App funktioniert trotzdem: Beim Allein-Lesen tippt ein Erwachsener auf „Richtig gelesen“ oder „Hilfe“. Am iPad bitte Safari verwenden.</span>
+      </div>
+      <div class="status-banner" style="margin-top:18px;">
+        <span>Tipp: Mit Kopfhörern klappt das gemeinsame Lesen am besten. Ohne Kopfhörer gibt der Trainer beim gemeinsamen Lesen nur das Tempo vor und hört erst beim Allein-Lesen zu.</span>
+      </div>
+    </section>
+
+    <section class="card hidden" id="screen-newchild">
+      <h2>Neues Konto anlegen</h2>
       <div class="input-group">
         <label for="input-nickname">1. Wähle deinen Sportler-Spitznamen (bitte nicht deinen echten vollen Namen):</label>
         <input type="text" id="input-nickname" maxlength="20" placeholder="Zum Beispiel: Blitz, Fuchs oder Stern" />
       </div>
-
       <div class="input-group">
         <label>2. Wähle deinen Lesetrainer-Avatar aus:</label>
         <div class="avatar-grid" id="avatar-selector">
@@ -699,15 +730,26 @@
         </div>
       </div>
 
-      <div class="status-banner help-active hidden" id="mic-warning">
-        <span>Dieser Browser kann nicht zuhören (keine Spracherkennung). Die App funktioniert trotzdem: Beim Allein-Lesen tippt ein Erwachsener auf „Richtig gelesen“ oder „Hilfe“. Am iPad bitte Safari verwenden.</span>
       </div>
-
-      <div class="status-banner" style="margin-bottom:18px;">
-        <span>Tipp: Mit Kopfhörern klappt das gemeinsame Lesen am besten. Ohne Kopfhörer gibt der Trainer beim gemeinsamen Lesen nur das Tempo vor und hört erst beim Allein-Lesen zu.</span>
+      <div class="input-group">
+        <label>3. Wähle eine Geheimzahl (4 Ziffern). Damit kommst du wieder in dein Konto.</label>
+        <button class="btn btn-secondary" id="btn-newchild-pin" type="button">Geheimzahl wählen</button>
+        <span class="small-note" id="newchild-pin-state">Noch keine Geheimzahl gewählt.</span>
       </div>
+      <p class="small-note hidden" id="newchild-error" style="color:#b91c1c;font-weight:700;"></p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <button class="btn btn-secondary" id="btn-newchild-back" type="button">Zurück</button>
+        <button class="btn" id="btn-newchild-create" type="button">Konto anlegen und los</button>
+      </div>
+    </section>
 
-      <button class="btn" id="btn-start-setup" type="button">Weiter zum Aufwärm-Check</button>
+    <section class="card hidden" id="screen-hello">
+      <h2 id="hello-title">Hallo!</h2>
+      <div id="hello-body"></div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:14px;">
+        <button class="btn btn-success" id="btn-hello-cal" type="button">Aufwärm-Check starten</button>
+        <button class="btn" id="btn-hello-topics" type="button">Gleich ein Thema aussuchen</button>
+      </div>
     </section>
 
     <!-- SCHRITT 2: LESESTAND & SPRECHGESCHWINDIGKEIT ERMITTELN -->
@@ -771,6 +813,7 @@
       <div class="reading-toolbar">
         <div class="reading-controls-left">
           <button class="btn btn-success" id="btn-tandem-start" type="button">Gemeinsames Lesen starten</button>
+          <button class="btn btn-secondary hidden" id="btn-pause" type="button">Pause</button>
           <button class="btn btn-secondary hidden" id="btn-solo-toggle" type="button">Ich lese allein weiter</button>
           <button class="btn btn-warn hidden" id="btn-repeat-word" type="button" title="Für Erwachsene: Das Kind hat das Wort richtig gesagt">Richtig nachgesprochen – weiter</button>
             <button class="btn btn-success hidden" id="btn-manual-ok" type="button">Richtig gelesen</button>
@@ -848,6 +891,22 @@
     </div>
   </div>
 
+  <!-- GEHEIMZAHL-FELD -->
+  <div class="modal-backdrop hidden" id="modal-pinpad">
+    <div class="modal-card pinpad-card">
+      <h2 id="pinpad-title">Geheimzahl</h2>
+      <div id="pinpad-dots"><span></span><span></span><span></span><span></span></div>
+      <p class="small-note hidden" id="pinpad-error" style="color:#b91c1c;font-weight:700;"></p>
+      <div id="pinpad-keys">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <span></span><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Löschen">⌫</button>
+      </div>
+      <div style="text-align:center; margin-top:14px;"><button class="btn btn-secondary" id="btn-pinpad-cancel" type="button">Abbrechen</button></div>
+    </div>
+  </div>
+
   <!-- LEHRKRAFT-WERKZEUG (FORTSCHRITT & EINSTELLUNGEN) -->
   <div class="modal-backdrop hidden" id="modal-teacher">
     <div class="modal-card modal-wide">
@@ -882,7 +941,8 @@
             <tr><th>Wörter mit Hilfeleiter</th><td id="teacher-errors">0</td></tr>
             <tr><th>Azure: Lesefehler / unsicher</th><td id="teacher-azure-errors">–</td></tr>
             <tr><th>Azure: letzter Durchgang</th><td id="teacher-azure-last">–</td></tr>
-            <tr><th>Fehlerschwerpunkte (Mehrgrapheme)</th><td id="teacher-hotspots">Keine Auffälligkeiten</td></tr>
+            <tr><th>Fehlerschwerpunkte (Buchstabengruppen)</th><td id="teacher-hotspots">Keine Auffälligkeiten</td></tr>
+            <tr><th>Fehlerstellen (gelesen statt Zieltext)</th><td id="teacher-errorlog">–</td></tr>
             <tr><th>Gesamte Lesezeit</th><td id="teacher-time">0 Minuten</td></tr>
           </tbody>
         </table>
@@ -921,8 +981,22 @@
           </select>
         </div>
 
+        <div class="input-group">
+          <label for="teacher-voice">Stimme des Trainers:</label>
+          <select id="teacher-voice">
+            <option value="de-DE-GiselaNeural">Azure: Gisela (Kinderstimme)</option>
+            <option value="de-DE-AmalaNeural">Azure: Amala (junge Frau, freundlich)</option>
+            <option value="de-DE-KatjaNeural">Azure: Katja (Frau)</option>
+            <option value="de-DE-KillianNeural">Azure: Killian (junger Mann)</option>
+            <option value="de-DE-ConradNeural">Azure: Conrad (Mann)</option>
+            <option value="device">Gerätestimme (ohne Azure)</option>
+          </select>
+          <button class="btn btn-secondary" id="btn-voice-test" type="button" style="margin-top:8px;">Probehören</button>
+          <p class="small-note">Azure-Stimmen brauchen den Azure-Schlüssel unten und Internet. Ohne Schlüssel spricht die Gerätestimme.</p>
+        </div>
+
         <div class="azure-box">
-          <h3>Azure AI Speech (Ausspracheanalyse)</h3>
+          <h3>Azure AI Speech (Stimme und Ausspracheanalyse)</h3>
           <p class="small-note">Gleicher Schlüssel wie bei LeseFuchs. Er wird nur in diesem Browser auf diesem Gerät gespeichert und nicht exportiert.
             Im Azure-Modus geht die Sprachaufnahme an Microsoft Azure in der gewählten Region.</p>
           <button class="btn btn-secondary hidden" id="btn-azure-from-lesefuchs" type="button">Schlüssel aus LeseFuchs übernehmen</button>
@@ -948,9 +1022,33 @@
           <label for="teacher-headphones">Das Kind trägt Kopfhörer (dann hört das Mikrofon auch beim gemeinsamen Lesen zu)</label>
         </div>
 
-        <h3>Gespeicherte Sitzungen auf diesem Gerät</h3>
-        <p class="small-note">Die Daten werden nur in diesem Browser auf diesem Gerät gespeichert, nicht im Internet.</p>
+        <h3>Kinder auf diesem Gerät</h3>
+        <p class="small-note">Die Konten und Daten werden nur in diesem Browser auf diesem Gerät gespeichert, nicht im Internet.
+          Für ein anderes iPad: „Sicherung speichern“ und dort „Sicherung laden“.</p>
+        <div id="teacher-children" class="history-box"></div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:10px;">
+          <button class="btn btn-secondary" id="btn-backup-export" type="button">Sicherung speichern (Datei)</button>
+          <button class="btn btn-secondary" id="btn-backup-import" type="button">Sicherung laden</button>
+          <input type="file" id="backup-file" accept="application/json,.json" class="hidden" />
+        </div>
+
+        <h3>Gespeicherte Sitzungen</h3>
+        <div class="input-group">
+          <label for="teacher-history-filter">Anzeigen für:</label>
+          <select id="teacher-history-filter"><option value="">Alle Kinder</option></select>
+        </div>
         <div id="teacher-history" class="history-box"></div>
+
+        <h3>Eigene Texte</h3>
+        <p class="small-note">Absätze durch eine Leerzeile trennen. Worterklärungen je Zeile als „Wort: Erklärung“ (das Wort genau wie im Text).
+          Der Förderschwerpunkt wird automatisch bestimmt.</p>
+        <div id="custom-text-list"></div>
+        <div class="input-group"><label for="custom-title">Titel:</label><input type="text" id="custom-title" maxlength="80" /></div>
+        <div class="input-group"><label for="custom-category">Thema (vorhandenes oder neues):</label><input type="text" id="custom-category" list="custom-cat-list" maxlength="40" placeholder="Eigene Texte" /><datalist id="custom-cat-list"></datalist></div>
+        <div class="input-group"><label for="custom-body">Text:</label><textarea id="custom-body" rows="7"></textarea></div>
+        <div class="input-group"><label for="custom-defs">Worterklärungen (optional):</label><textarea id="custom-defs" rows="3" placeholder="Lichtung: Eine freie Fläche im Wald"></textarea></div>
+        <button class="btn btn-secondary" id="btn-custom-save" type="button">Text speichern</button>
+        <span class="small-note" id="custom-msg"></span>
 
         <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:14px;">
           <button class="btn btn-secondary" id="btn-export-csv" type="button">Als Tabelle exportieren (CSV)</button>
@@ -1162,6 +1260,296 @@
           "bemehlten": "Bemehlt bedeutet, dass etwas Mehl auf den Tisch gestreut wurde, damit der Teig nicht anklebt."
         }
       }
+      ,
+      {
+        id: "tiere_eichhoernchen",
+        category: "Tiere",
+        subcategory: "Eichhörnchen im Herbst",
+        focus: "ch",
+        title: "Das Eichhörnchen sammelt Vorräte",
+        paragraphs: [
+          "Im Herbst hat das kleine Eichhörnchen viel zu tun. Flink klettert es den dicken Stamm der Eiche hinauf und sucht nach reifen Nüssen. Mit seinen scharfen Krallen hält es sich an der rauen Rinde fest. Sein buschiger Schwanz hilft ihm dabei, das Gleichgewicht zu halten.",
+          "Jede Nuss trägt das Eichhörnchen sofort in ein sicheres Versteck. Es gräbt kleine Löcher in die weiche Erde und deckt die Vorräte sorgfältig mit Blättern zu. Manchmal versteckt es seine Schätze auch in hohlen Ästen.",
+          "Im Winter, wenn alles mit Schnee bedeckt ist, sucht das Eichhörnchen seine Verstecke wieder. Doch es findet nicht alle Nüsse. Aus manchen vergessenen Nüssen wachsen im Frühling neue kleine Bäume."
+        ],
+        definitions: {
+          "Vorräte": "Vorräte sind Dinge, die man sammelt und aufbewahrt, damit man später genug davon hat.",
+          "Gleichgewicht": "Wenn man das Gleichgewicht hält, fällt man nicht um.",
+          "Versteck": "Ein Versteck ist ein Ort, an dem man etwas verbirgt, damit andere es nicht finden."
+        }
+      },
+      {
+        id: "tiere_pinguine",
+        category: "Tiere",
+        subcategory: "Pinguine am Südpol",
+        focus: "st_sp",
+        title: "Pinguine stehen zusammen",
+        paragraphs: [
+          "Am Südpol ist es eisig kalt, und ein starker Sturm fegt über das Eis. Trotzdem stehen dort viele Kaiserpinguine dicht beieinander. Sie bilden einen großen Kreis, damit der Wind sie nicht so stark trifft.",
+          "Die Pinguine wechseln immer wieder ihre Plätze. Wer lange außen gestanden hat, darf langsam in die warme Mitte watscheln. So friert keiner zu sehr. Die Väter stehen sogar wochenlang still und wärmen ein Ei auf ihren Füßen.",
+          "Im Wasser sind Pinguine dagegen richtig schnell. Sie springen kopfüber ins Meer und schwimmen wie kleine Pfeile durch die Wellen. Dort jagen sie Fische und spielen manchmal fröhlich miteinander."
+        ],
+        definitions: {
+          "Südpol": "Der Südpol ist der südlichste Punkt der Erde. Dort ist es das ganze Jahr sehr kalt.",
+          "watscheln": "Watscheln bedeutet, wackelig von einer Seite zur anderen zu laufen.",
+          "kopfüber": "Kopfüber heißt, dass man mit dem Kopf zuerst irgendwo hineinspringt."
+        }
+      },
+      {
+        id: "abenteuer_insel",
+        category: "Abenteuer",
+        subcategory: "Die geheimnisvolle Insel",
+        focus: "sch",
+        title: "Schiffbruch an der Schatzinsel",
+        paragraphs: [
+          "Ein schwerer Sturm schaukelt das kleine Schiff hin und her. Plötzlich kracht es laut, und das Boot strandet an einer fremden Insel. Lena und ihr Bruder Jonas schwimmen erschöpft an den Strand und schauen sich um.",
+          "Zwischen hohen Palmen entdecken sie einen schmalen Pfad. Er führt zu einer alten Höhle, an deren Wand seltsame Zeichen zu sehen sind. Jonas leuchtet mit seiner Taschenlampe hinein und flüstert: „Schau mal, dort liegt eine Kiste!“",
+          "Gemeinsam schieben sie den schweren Deckel zur Seite. In der Kiste liegt kein Gold, sondern ein altes Funkgerät. Es funktioniert noch! Am nächsten Morgen kommt ein Rettungsschiff und bringt die beiden sicher nach Hause."
+        ],
+        definitions: {
+          "strandet": "Wenn ein Schiff strandet, bleibt es an einer Küste stecken und kann nicht weiterfahren.",
+          "erschöpft": "Erschöpft ist man, wenn man sehr müde ist und keine Kraft mehr hat.",
+          "Funkgerät": "Mit einem Funkgerät kann man über weite Strecken mit anderen Menschen sprechen."
+        }
+      },
+      {
+        id: "abenteuer_berg",
+        category: "Abenteuer",
+        subcategory: "Wanderung auf den Berg",
+        focus: "st_sp",
+        title: "Der steile Weg zum Gipfel",
+        paragraphs: [
+          "Früh am Morgen starten Paul und seine Tante zu einer langen Wanderung. Der Weg führt über spitze Steine steil bergauf. Paul trägt einen Rucksack mit Wasser, Broten und einer warmen Jacke.",
+          "Nach zwei Stunden machen sie eine Pause an einem kleinen Bach. Paul spritzt sich das kalte Wasser ins Gesicht und entdeckt eine Spur im Schlamm. „Das war bestimmt eine Gämse“, sagt seine Tante. Gämsen können sehr gut auf steilen Felsen springen.",
+          "Endlich stehen sie oben auf dem Gipfel. Von hier aus sehen sie Dörfer, Wälder und einen glitzernden See. Paul streckt stolz die Arme in die Luft. Der anstrengende Aufstieg hat sich gelohnt."
+        ],
+        definitions: {
+          "Gipfel": "Der Gipfel ist die höchste Stelle eines Berges.",
+          "Gämse": "Eine Gämse ist ein Tier mit kleinen Hörnern, das im Gebirge lebt und sehr gut klettern kann.",
+          "Aufstieg": "Der Aufstieg ist der Weg nach oben, zum Beispiel auf einen Berg."
+        }
+      },
+      {
+        id: "detektiv_kuchen",
+        category: "Detektiv",
+        subcategory: "Der verschwundene Kuchen",
+        focus: "ch",
+        title: "Wer hat den Kirschkuchen genommen?",
+        paragraphs: [
+          "Auf dem Küchentisch stand am Nachmittag noch ein frischer Kirschkuchen. Als Mama später ein Stück abschneiden möchte, ist der Teller leer. Nur ein paar Krümel liegen noch auf der Tischdecke. Detektiv Mikail nimmt sofort die Ermittlungen auf.",
+          "Mit seiner Lupe sucht er nach Spuren. Auf dem Boden entdeckt er kleine rote Flecken und daneben ein paar Haare. Die Flecken führen durch den Flur bis zur Kellertreppe. Mikail schleicht leise hinunter und horcht.",
+          "Hinter einer Kiste hört er ein zufriedenes Schmatzen. Dort liegt Bello, der Hund der Familie, mit einem dicken Bauch und Kirschsaft an der Schnauze. Mikail muss lachen. Der Fall ist gelöst, und Bello bekommt heute keinen Nachtisch mehr."
+        ],
+        definitions: {
+          "Ermittlungen": "Bei Ermittlungen versucht man herauszufinden, was genau passiert ist.",
+          "Krümel": "Krümel sind sehr kleine Stückchen, zum Beispiel von Brot oder Kuchen.",
+          "horcht": "Wer horcht, hört ganz genau und leise zu."
+        }
+      },
+      {
+        id: "detektiv_quietschen",
+        category: "Detektiv",
+        subcategory: "Das quietschende Rätsel",
+        focus: "qu",
+        title: "Die quietschende Spur",
+        paragraphs: [
+          "Jeden Abend hört Frieda ein seltsames Quietschen vor ihrem Fenster. Doch wenn sie hinausschaut, ist niemand zu sehen. Sie beschließt, dem Rätsel auf die Spur zu kommen, und legt sich mit Taschenlampe und Notizblock auf die Lauer.",
+          "Um acht Uhr ertönt das Quietschen wieder. Frieda leuchtet in den Garten und erkennt eine Gestalt mit einem alten Fahrrad. Die Kette ist rostig und quietscht bei jeder Umdrehung. Langsam fährt die Gestalt quer über den Rasen zur Gartenhütte.",
+          "Frieda nimmt all ihren Mut zusammen und folgt ihr. In der Hütte steht ihr Opa und lächelt verlegen. Er wollte heimlich das Fahrrad reparieren, als Überraschung zu Friedas Geburtstag. Jetzt ölen sie die Kette gemeinsam, und das Quietschen ist endlich vorbei."
+        ],
+        definitions: {
+          "Lauer": "Wer auf der Lauer liegt, wartet versteckt und beobachtet ganz genau.",
+          "verlegen": "Verlegen ist man, wenn einem etwas ein bisschen peinlich ist.",
+          "quer": "Quer bedeutet, von einer Seite schräg zur anderen Seite."
+        }
+      },
+      {
+        id: "hobby_schwimmen",
+        category: "Hobby",
+        subcategory: "Schwimmkurs",
+        focus: "sch",
+        title: "Der erste Sprung ins tiefe Becken",
+        paragraphs: [
+          "Heute ist ein besonderer Tag für Selin. Nach vielen Wochen im Schwimmkurs darf sie zum ersten Mal vom Startblock springen. Ihr Herz schlägt schnell, als sie die nassen Stufen hinaufsteigt.",
+          "Die Schwimmlehrerin steht am Beckenrand und lächelt ihr zu. „Arme nach vorne, Kopf zwischen die Schultern und dann los!“, ruft sie. Selin atmet tief ein und schaut auf das schimmernde Wasser.",
+          "Mit einem kräftigen Schwung springt sie hinein. Das Wasser spritzt hoch, und für einen Moment ist alles still. Dann taucht Selin wieder auf und schwimmt mit kräftigen Zügen zum Rand. Alle klatschen, und Selin strahlt über das ganze Gesicht."
+        ],
+        definitions: {
+          "Startblock": "Ein Startblock ist ein kleiner Sockel am Beckenrand, von dem man ins Wasser springt.",
+          "Beckenrand": "Der Beckenrand ist die Kante rund um das Schwimmbecken.",
+          "Zügen": "Ein Zug ist beim Schwimmen eine ganze Bewegung mit den Armen."
+        }
+      },
+      {
+        id: "hobby_band",
+        category: "Hobby",
+        subcategory: "Die Schulband",
+        focus: "ch",
+        title: "Ein Auftritt mit Pauken und Trompeten",
+        paragraphs: [
+          "Seit Wochen probt die Schulband für das große Sommerfest. Emil spielt das Schlagzeug, Hanna die Trompete und Lukas die Gitarre. Jeden Donnerstag treffen sie sich nach dem Unterricht im Musikraum.",
+          "Am Tag des Festes sind alle sehr aufgeregt. Hinter der Bühne stimmt Lukas noch schnell seine Gitarre. Hanna übt leise die schwierigen Töne, und Emil trommelt mit den Fingern auf seine Knie. Dann geht der Vorhang auf.",
+          "Die Band spielt ihr erstes Lied, und das Publikum klatscht im Takt mit. Bei der letzten Strophe singen sogar die Lehrerinnen und Lehrer mit. Am Ende gibt es lauten Jubel. Die Kinder verbeugen sich und lachen glücklich."
+        ],
+        definitions: {
+          "probt": "Wer probt, übt etwas immer wieder, damit es später gut klappt.",
+          "Publikum": "Das Publikum sind die Menschen, die bei einer Vorführung zuschauen.",
+          "Strophe": "Eine Strophe ist ein Teil eines Liedes. Mehrere Strophen ergeben das ganze Lied."
+        }
+      },
+      {
+        id: "freundschaft_neu",
+        category: "Freundschaft",
+        subcategory: "Die neue Mitschülerin",
+        focus: "st_sp",
+        title: "Eine Freundin für Sofia",
+        paragraphs: [
+          "Sofia ist mit ihrer Familie in eine neue Stadt gezogen. Am ersten Schultag steht sie still am Rand des Schulhofs und beobachtet die anderen Kinder beim Spielen. Sie kennt noch niemanden und fühlt sich ein bisschen einsam.",
+          "Plötzlich rollt ein Ball genau vor ihre Füße. Ein Mädchen mit roten Zöpfen kommt angelaufen und fragt: „Willst du mitspielen?“ Sofia nickt schüchtern. Das Mädchen heißt Ella und erklärt ihr die Spielregeln.",
+          "Schon nach wenigen Minuten lachen die beiden zusammen. In der Pause teilen sie ihr Frühstück, und nach der Schule gehen sie ein Stück gemeinsam nach Hause. Am Abend erzählt Sofia ihren Eltern stolz von ihrer neuen Freundin."
+        ],
+        definitions: {
+          "einsam": "Einsam fühlt man sich, wenn man allein ist und niemanden zum Reden hat.",
+          "schüchtern": "Schüchtern ist man, wenn man sich nicht so richtig traut, etwas zu sagen oder zu tun.",
+          "Spielregeln": "Spielregeln sagen, wie ein Spiel geht und was erlaubt ist."
+        }
+      },
+      {
+        id: "freundschaft_sandburg",
+        category: "Freundschaft",
+        subcategory: "Streit und Versöhnung",
+        focus: "st_sp",
+        title: "Der Streit um die Sandburg",
+        paragraphs: [
+          "Am Strand bauen Kai und Mats eine riesige Sandburg mit Türmen, Mauern und einem tiefen Graben. Stolz stecken sie eine kleine Fahne auf den höchsten Turm. Doch dann stolpert Mats und tritt aus Versehen eine Mauer kaputt.",
+          "Kai wird wütend und schimpft laut. Mats ist traurig und läuft weg. Eine Weile sitzen die beiden Freunde allein im Sand und schauen auf das Meer. Keiner von ihnen hat jetzt noch Spaß.",
+          "Schließlich steht Kai auf und geht zu Mats. „Es tut mir leid, dass ich geschimpft habe“, sagt er leise. Mats lächelt und antwortet: „Und mir tut die Mauer leid.“ Gemeinsam bauen sie die Burg wieder auf, diesmal noch stabiler als vorher."
+        ],
+        definitions: {
+          "Graben": "Ein Graben ist eine lange, tiefe Rinne im Boden.",
+          "Versehen": "Aus Versehen bedeutet, dass man etwas nicht mit Absicht gemacht hat.",
+          "stabiler": "Stabil bedeutet fest und sicher, sodass etwas nicht leicht kaputtgeht."
+        }
+      },
+      {
+        id: "alltag_markt",
+        category: "Alltag",
+        subcategory: "Einkaufen auf dem Markt",
+        focus: "sch",
+        title: "Frische Sachen vom Wochenmarkt",
+        paragraphs: [
+          "Jeden Samstag gehen Jana und ihr Papa auf den Wochenmarkt. Dort gibt es viele bunte Stände mit frischem Obst, Gemüse, Käse und Blumen. Jana hat einen Einkaufszettel geschrieben und trägt den großen Korb.",
+          "Zuerst kaufen sie knackige Äpfel und eine Schale mit süßen Erdbeeren. Am Käsestand darf Jana ein kleines Stück probieren. Danach suchen sie Tomaten, Gurken und frische Kräuter für das Mittagessen aus.",
+          "Zum Schluss steht Jana vor dem Blumenstand und schaut sich die schönen Sträuße an. Papa kauft einen bunten Strauß für Oma. Zu Hause waschen sie das Gemüse und schneiden alles für einen leckeren Salat."
+        ],
+        definitions: {
+          "Wochenmarkt": "Ein Wochenmarkt ist ein Markt unter freiem Himmel, der jede Woche an bestimmten Tagen stattfindet.",
+          "Einkaufszettel": "Auf einem Einkaufszettel steht, was man einkaufen möchte.",
+          "Sträuße": "Ein Strauß ist ein Bündel aus Blumen, die zusammengebunden sind."
+        }
+      },
+      {
+        id: "alltag_morgen",
+        category: "Alltag",
+        subcategory: "Ein chaotischer Morgen",
+        focus: "ch",
+        title: "Zwei verschiedene Socken",
+        paragraphs: [
+          "Heute Morgen hat Noah verschlafen. Als er auf die Uhr schaut, erschrickt er: In zehn Minuten fährt der Schulbus! Schnell springt er aus dem Bett und sucht seine Socken. Doch eine Socke ist einfach nicht zu finden.",
+          "In der Küche verschüttet er vor lauter Eile die Milch. Sein kleiner Bruder lacht und kichert. Noah wischt den Tisch ab, packt sein Brot ein und zieht die Jacke falsch herum an. Mama hilft ihm und lächelt.",
+          "Gerade noch rechtzeitig erreicht Noah die Haltestelle. Im Bus bemerkt er, dass er zwei verschiedene Socken trägt, eine rote und eine blaue. Er muss selbst darüber lachen. Morgen stellt er sich lieber einen Wecker."
+        ],
+        definitions: {
+          "verschlafen": "Wer verschlafen hat, ist zu spät aufgewacht.",
+          "verschüttet": "Wenn man etwas verschüttet, läuft es aus Versehen aus dem Glas oder der Tasse.",
+          "Haltestelle": "An einer Haltestelle hält der Bus, damit Leute ein- und aussteigen können."
+        }
+      },
+      {
+        id: "weltall_mond",
+        category: "Weltall",
+        subcategory: "Reise zum Mond",
+        focus: "st_sp",
+        title: "Fußspuren im Mondstaub",
+        paragraphs: [
+          "Vor vielen Jahren flogen zum ersten Mal Menschen zum Mond. Ihre Rakete war riesig und startete mit einem gewaltigen Donnern. Drei Tage lang reisten die Astronauten durch das dunkle Weltall, bis sie den Mond erreichten.",
+          "Auf dem Mond gibt es keine Luft zum Atmen. Deshalb trugen die Astronauten dicke Anzüge und Helme. Weil der Mond viel kleiner ist als die Erde, konnten sie dort große Sprünge machen. Sie sammelten Steine und stellten eine Fahne auf.",
+          "Von dort oben schauten sie zurück zur Erde. Sie sah aus wie eine kleine blaue Kugel im schwarzen Himmel. Bis heute sind ihre Fußspuren im grauen Staub zu sehen, denn auf dem Mond weht kein Wind, der sie verwischen könnte."
+        ],
+        definitions: {
+          "Astronauten": "Astronauten sind Menschen, die mit einer Rakete ins Weltall fliegen.",
+          "Weltall": "Das Weltall ist der riesige Raum mit allen Sternen und Planeten.",
+          "verwischen": "Verwischen bedeutet, dass etwas undeutlich wird, weil man darüber streicht."
+        }
+      },
+      {
+        id: "weltall_planeten",
+        category: "Weltall",
+        subcategory: "Die Planeten",
+        focus: "ch",
+        title: "Unsere Nachbarn im Sonnensystem",
+        paragraphs: [
+          "Unsere Erde ist nicht allein. Zusammen mit sieben anderen Planeten kreist sie um die Sonne. Der Planet Merkur ist der Sonne am nächsten. Dort ist es am Tag glühend heiß und in der Nacht eisig kalt.",
+          "Der Mars wird auch der rote Planet genannt, weil sein Boden rötlich leuchtet. Forscher schicken kleine Fahrzeuge dorthin, die nach Spuren von Wasser suchen. Der Jupiter ist der größte Planet. Er ist so groß, dass die Erde mehr als tausendmal hineinpassen würde.",
+          "Der Saturn hat wunderschöne Ringe aus Eis und Gestein. Ganz weit draußen kreisen Uranus und Neptun. Weil sie so weit weg sind, kann man sie nachts ohne Fernrohr nicht sehen."
+        ],
+        definitions: {
+          "kreist": "Wenn etwas kreist, bewegt es sich immer im Kreis um etwas herum.",
+          "Gestein": "Gestein ist hartes Material, aus dem Steine und Felsen bestehen.",
+          "Fernrohr": "Mit einem Fernrohr kann man weit entfernte Dinge viel größer sehen."
+        }
+      },
+      {
+        id: "weltall_sternschnuppen",
+        category: "Weltall",
+        subcategory: "Sternschnuppen",
+        focus: "sch",
+        title: "Eine Nacht voller Sternschnuppen",
+        paragraphs: [
+          "In einer warmen Sommernacht liegen Ida und ihr Opa auf einer Decke im Garten. Über ihnen funkeln unzählige Sterne. Opa erzählt, dass man in dieser Nacht besonders viele Sternschnuppen sehen kann.",
+          "Plötzlich zischt ein heller Streifen über den Himmel. „Schnell, wünsch dir etwas!“, flüstert Opa. Ida schließt die Augen und denkt an ihren größten Wunsch. Kurz darauf huschen noch zwei weitere Schnuppen vorbei.",
+          "Opa erklärt, dass Sternschnuppen eigentlich kleine Steinchen aus dem Weltall sind. Wenn sie in die Luft um die Erde fliegen, werden sie so heiß, dass sie leuchten und verglühen. Ida findet das spannend und möchte am liebsten die ganze Nacht wach bleiben."
+        ],
+        definitions: {
+          "unzählige": "Unzählige bedeutet so viele, dass man sie nicht zählen kann.",
+          "huschen": "Huschen bedeutet, sich ganz schnell und leise zu bewegen.",
+          "verglühen": "Verglühen bedeutet, so heiß zu werden, dass etwas verbrennt und nicht mehr zu sehen ist."
+        }
+      },
+      {
+        id: "natur_gewitter",
+        category: "Natur & Jahreszeiten",
+        subcategory: "Ein Sommergewitter",
+        focus: "ch",
+        title: "Blitz und Donner im Sommer",
+        paragraphs: [
+          "Den ganzen Tag war es heiß und schwül. Am Nachmittag ziehen dunkle Wolken am Himmel auf. Der Wind wird stärker, und die Blätter rascheln laut in den Bäumen. Leon und seine Schwester laufen schnell ins Haus.",
+          "Kurz darauf zuckt ein heller Blitz durch den Himmel, und ein lauter Donner kracht. Dicke Regentropfen prasseln gegen das Fenster. Leon zählt die Sekunden zwischen Blitz und Donner. So kann er schätzen, wie weit das Gewitter entfernt ist.",
+          "Nach einer halben Stunde wird es ruhiger. Die Sonne bricht durch die Wolken, und am Himmel erscheint ein leuchtender Regenbogen. Die Luft riecht frisch, und überall glitzern kleine Pfützen."
+        ],
+        definitions: {
+          "schwül": "Schwül ist es, wenn die Luft warm und feucht ist und man leicht schwitzt.",
+          "Gewitter": "Bei einem Gewitter gibt es Blitze, Donner und oft starken Regen.",
+          "Pfützen": "Pfützen sind kleine Wasserlachen auf dem Boden nach einem Regen."
+        }
+      },
+      {
+        id: "natur_schnee",
+        category: "Natur & Jahreszeiten",
+        subcategory: "Der erste Schnee",
+        focus: "sch",
+        title: "Schneeflocken vor dem Fenster",
+        paragraphs: [
+          "Als Marie am Morgen aus dem Fenster schaut, staunt sie. Über Nacht ist alles weiß geworden! Dicke Schneeflocken schweben vom Himmel, und die Dächer tragen weiße Mützen. Schnell zieht sie ihre Schneehose und die warmen Stiefel an.",
+          "Draußen knirscht der Schnee unter ihren Füßen. Zusammen mit ihrem Nachbarn Finn baut sie einen großen Schneemann. Er bekommt eine Möhre als Nase, zwei Steine als Augen und einen alten Schal um den Hals.",
+          "Danach machen die beiden eine wilde Schneeballschlacht. Als ihre Hände ganz kalt sind, rufen ihre Mütter sie herein. In der warmen Küche gibt es heißen Kakao, und Marie schaut zufrieden auf den Schneemann im Garten."
+        ],
+        definitions: {
+          "staunt": "Wer staunt, ist über etwas sehr überrascht und findet es toll.",
+          "knirscht": "Etwas knirscht, wenn es beim Drauftreten ein knackendes, reibendes Geräusch macht.",
+          "Schneeballschlacht": "Bei einer Schneeballschlacht werfen sich Kinder zum Spaß mit Schneebällen ab."
+        }
+      }
     ];
 
     /*************************************************************************
@@ -1186,7 +1574,14 @@
       helpedCorrections: 0,  // nach Hilfe richtig (vom Mikrofon erkannt)
       adultConfirmed: 0,     // nach Hilfe von Erwachsenen bestätigt
       errors: 0,             // Wörter, bei denen die Hilfeleiter starten musste
-      errorHotspots: { sch: 0, ch: 0, qu: 0, st_sp: 0 },
+      errorHotspots: { sch: 0, ch: 0, qu: 0, st_sp: 0, ei_ie: 0, au_eu: 0, andere: 0 },
+      errorLog: [],
+      lastMisread: null,
+      errorInfo: null,
+      userPaused: false,
+      childId: null,
+      voiceEngine: "azure",
+      azureVoice: "de-DE-GiselaNeural",
 
       // Einstellungen (werden gespeichert)
       teacherFocus: "all",
@@ -1234,10 +1629,16 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         const data = raw ? JSON.parse(raw) : null;
         if (data && typeof data === "object") {
-          return { pin: data.pin || null, settings: data.settings || {}, sessions: Array.isArray(data.sessions) ? data.sessions : [] };
+          return {
+            pin: data.pin || null,
+            settings: data.settings || {},
+            sessions: Array.isArray(data.sessions) ? data.sessions : [],
+            children: Array.isArray(data.children) ? data.children : [],
+            customTexts: Array.isArray(data.customTexts) ? data.customTexts : []
+          };
         }
       } catch (e) {}
-      return { pin: null, settings: {}, sessions: [] };
+      return { pin: null, settings: {}, sessions: [], children: [], customTexts: [] };
     }
 
     let store = loadStore();
@@ -1258,6 +1659,8 @@
       if (s.azureRegion) state.azureRegion = s.azureRegion;
       if (s.azFail) state.azFail = Number(s.azFail);
       if (s.azUnsure) state.azUnsure = Number(s.azUnsure);
+      if (s.voiceEngine) state.voiceEngine = s.voiceEngine;
+      if (s.azureVoice) state.azureVoice = s.azureVoice;
     }
 
     function saveSettings() {
@@ -1269,7 +1672,9 @@
         azureKey: state.azureKey,
         azureRegion: state.azureRegion,
         azFail: state.azFail,
-        azUnsure: state.azUnsure
+        azUnsure: state.azUnsure,
+        voiceEngine: state.voiceEngine,
+        azureVoice: state.azureVoice
       };
       saveStore();
     }
@@ -1282,6 +1687,7 @@
           id: state.sessionId,
           date: new Date().toISOString(),
           nickname: state.nickname,
+          childId: state.childId,
           avatar: state.avatarKey,
           texts: []
         };
@@ -1308,6 +1714,11 @@
       rec.azureUnsure = state.azureUnsure;
       rec.azureLast = state.azureLast;
       rec.minutes = Math.round(state.sessionSeconds / 60);
+      rec.soloCorrectFirst = state.soloCorrectFirst;
+      rec.errorLog = state.errorLog.slice(-150);
+      rec.childId = state.childId;
+      const child = currentChild();
+      if (child && state.wpmMeasured) child.wpm = state.wpm;
       saveStore();
     }
 
@@ -1345,19 +1756,16 @@
      * Gemeinsame Sprachausgabe. onEnd wird nur aufgerufen, wenn die Äußerung
      * wirklich zu Ende gesprochen (und nicht durch eine neue abgebrochen) wurde.
      */
-    function speakRaw(text, rate, pitch, onEnd) {
+    /**
+     * Gemeinsame Sprachausgabe. Azure-Stimme, wenn eingerichtet, sonst Gerätestimme.
+     * opts: { azureRate, deviceRate, pitch, onEnd, onWord }
+     * onEnd wird nur aufgerufen, wenn die Äußerung wirklich zu Ende gesprochen wurde.
+     */
+    function speakRaw(text, opts = {}) {
       const myId = ++speakId;
-      if (!("speechSynthesis" in window)) {
-        if (onEnd) setTimeout(onEnd, 0);
-        return;
-      }
-      window.speechSynthesis.cancel();
+      if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      stopAudio();
       const stage = document.getElementById("dock-avatar-stage");
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "de-DE";
-      if (selectedVoice) utterance.voice = selectedVoice;
-      utterance.rate = rate;
-      utterance.pitch = pitch;
 
       ttsSpeaking = true;
       const interval = [Date.now(), Infinity];
@@ -1373,35 +1781,61 @@
         ttsQuietUntil = Date.now() + 1000;
         stage.classList.remove("speaking");
         discardHeardTokens();
-        if (onEnd) onEnd();
+        if (opts.onEnd) opts.onEnd();
       };
-      utterance.onstart = () => stage.classList.add("speaking");
-      utterance.onend = done;
-      utterance.onerror = done;
-      // Sicherheitsnetz: manche Browser melden das Ende nicht zuverlässig
-      setTimeout(done, 1500 + text.length * 140);
-      try {
-        window.speechSynthesis.speak(utterance);
-      } catch (e) {
-        done();
+
+      const viaDevice = () => {
+        if (myId !== speakId) return;
+        if (!("speechSynthesis" in window)) { setTimeout(done, 0); return; }
+        const plain = soundPlain(text);
+        const utterance = new SpeechSynthesisUtterance(plain);
+        utterance.lang = "de-DE";
+        if (selectedVoice) utterance.voice = selectedVoice;
+        utterance.rate = opts.deviceRate || 0.9;
+        utterance.pitch = opts.pitch || 1.05;
+        utterance.onstart = () => stage.classList.add("speaking");
+        utterance.onend = done;
+        utterance.onerror = done;
+        setTimeout(done, 1500 + plain.length * 140); // Sicherheitsnetz
+        try { window.speechSynthesis.speak(utterance); } catch (e) { done(); }
+      };
+
+      if (azureTtsActive()) {
+        synthAzure(buildSsml(text, opts.azureRate || 0.95)).then(entry => {
+          if (myId !== speakId) return;
+          stage.classList.add("speaking");
+          setTimeout(done, (entry.buf.duration + 3) * 1000); // Sicherheitsnetz
+          playEntry(entry, opts.onWord, done);
+        }).catch(err => {
+          if (myId !== speakId) return;
+          ttsBroken = true;
+          showEngineNote(`Azure-Stimme nicht verfügbar (${String((err && err.message) || err).slice(0, 60)}). Ersatz: Gerätestimme.`);
+          viaDevice();
+        });
+      } else {
+        viaDevice();
       }
+    }
+
+    // Wandelt ‹sch›, ‹ch› usw. in Laut-Bausteine um, damit der Laut gesprochen wird (nicht der Buchstabenname)
+    function autoSoundTokens(text) {
+      const DEFAULT = { sch: "ʃ", ch: "ç", qu: "kv", st: "ʃt", sp: "ʃp", ei: "aɪ̯", ie: "iː", au: "aʊ̯", eu: "ɔʏ̯", "äu": "ɔʏ̯" };
+      return String(text)
+        .replace(/‹st\/sp›|‹st und sp›/g, "[[ʃt|st]] und [[ʃp|sp]]")
+        .replace(/‹([^›]+)›/g, (m, letters) => (DEFAULT[letters] ? `[[${DEFAULT[letters]}|${letters}]]` : letters));
     }
 
     function trainerSpeak(displayText, ttsOverride = null, onEndCallback = null) {
       const bubble = document.getElementById("trainer-speech-text");
-      bubble.textContent = displayText;
-      lastSpokenText = ttsOverride || displayText;
-
-      // Phonetische Bereinigung: ‹sch› -> "schhh", ‹qu› -> "kw", ‹ch› -> "chhh" statt Buchstabennamen
-      const spoken = (ttsOverride || displayText)
-        .replace(/‹sch›/g, "schhh")
-        .replace(/‹qu›/g, "kw")
-        .replace(/‹ch›/g, "chhh")
-        .replace(/‹st›/g, "scht")
-        .replace(/‹sp›/g, "schp")
-        .replace(/‹st und sp›/g, "scht und schp");
-
-      speakRaw(spoken, Math.min(1.15, Math.max(0.7, state.speechRate + 0.05)), 1.08, onEndCallback);
+      bubble.textContent = soundDisplay(displayText);
+      const src = ttsOverride || displayText;
+      lastSpokenText = src;
+      speakRaw(autoSoundTokens(src), {
+        deviceRate: Math.min(1.15, Math.max(0.7, state.speechRate + 0.05)),
+        azureRate: 0.95,
+        pitch: 1.08,
+        onEnd: onEndCallback
+      });
     }
 
     // ----- Spracherkennung (Mikrofon) -----
@@ -1791,6 +2225,603 @@
     }
 
     /*************************************************************************
+     * 4c. STIMME: Azure-Neuralstimme (natürliche Aussprache, Kinderstimme)
+     *     Ersatz: Gerätestimme des Browsers.
+     *
+     * Texte für die Stimme können Laut-Bausteine enthalten: [[IPA|Buchstaben]]
+     *   z. B. [[ʃ|sch]] -> Azure spricht den Laut [ʃ], angezeigt wird ‹sch›.
+     *************************************************************************/
+    const AZURE_VOICES = [
+      { id: "de-DE-GiselaNeural", label: "Gisela (Kinderstimme)" },
+      { id: "de-DE-AmalaNeural", label: "Amala (junge Frau, freundlich)" },
+      { id: "de-DE-KatjaNeural", label: "Katja (Frau)" },
+      { id: "de-DE-KillianNeural", label: "Killian (junger Mann)" },
+      { id: "de-DE-ConradNeural", label: "Conrad (Mann)" }
+    ];
+
+    let audioCtx = null;
+    let currentSource = null;
+    let currentTicker = null;
+    let ttsBroken = false;
+    const ttsCache = new Map();
+
+    // iPad: Ton darf erst nach einer Berührung abgespielt werden -> beim ersten Tippen freischalten
+    function unlockAudio() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+          const b = audioCtx.createBuffer(1, 1, 22050);
+          const s = audioCtx.createBufferSource();
+          s.buffer = b;
+          s.connect(audioCtx.destination);
+          s.start(0);
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) {}
+    }
+    ["pointerdown", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true }));
+
+    function azureTtsActive() {
+      return state.voiceEngine === "azure" && azureConfigured() && !ttsBroken && Boolean(window.AudioContext || window.webkitAudioContext);
+    }
+
+    function xmlEscape(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
+    }
+
+    const SOUND_TOKEN = /\[\[([^|\]]+)\|([^\]]+)\]\]/g;
+
+    // Anzeige: [[ʃ|sch]] -> ‹sch›
+    function soundDisplay(text) {
+      return String(text).replace(SOUND_TOKEN, (m, ipa, letters) => `‹${letters}›`);
+    }
+
+    // Gerätestimme kann keine Lautschrift: verständliche Umschreibung
+    const PLAIN_SOUND = { "ʃ": "sch", "ç": "ch, wie in ich", "x": "ch, wie in Bach", "ʃt": "scht", "ʃp": "schp", "kv": "kw", "ks": "ks", "ts": "z" };
+    function soundPlain(text) {
+      return String(text)
+        .replace(SOUND_TOKEN, (m, ipa, letters) => PLAIN_SOUND[ipa] || letters)
+        .replace(/[‹›]/g, "");
+    }
+
+    function soundSsml(text) {
+      let out = "";
+      let last = 0;
+      const src = String(text);
+      src.replace(SOUND_TOKEN, (m, ipa, letters, offset) => {
+        out += xmlEscape(src.slice(last, offset).replace(/[‹›]/g, ""));
+        out += `<phoneme alphabet="ipa" ph="${xmlEscape(ipa)}">${xmlEscape(letters)}</phoneme>`;
+        last = offset + m.length;
+        return m;
+      });
+      out += xmlEscape(src.slice(last).replace(/[‹›]/g, ""));
+      return out;
+    }
+
+    function buildSsml(text, rate) {
+      const pct = Math.round((rate - 1) * 100);
+      const rateStr = (pct >= 0 ? "+" : "") + pct + "%";
+      const voice = state.azureVoice || AZURE_VOICES[0].id;
+      return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="de-DE">` +
+        `<voice name="${voice}"><prosody rate="${rateStr}">${soundSsml(text)}</prosody></voice></speak>`;
+    }
+
+    function decodeAudio(data) {
+      return new Promise((res, rej) => {
+        try {
+          const p = audioCtx.decodeAudioData(data.slice(0), res, rej);
+          if (p && p.then) p.then(res, rej);
+        } catch (e) { rej(e); }
+      });
+    }
+
+    // Synthese über das Azure-SDK (liefert Ton + Wortgrenzen für die Markierung)
+    async function synthAzure(ssml) {
+      if (ttsCache.has(ssml)) return ttsCache.get(ssml);
+      const ok = await loadAzure();
+      const SDK = window.SpeechSDK;
+      if (!ok || !SDK) throw new Error("SDK nicht geladen");
+      unlockAudio();
+      if (!audioCtx) throw new Error("kein Audio");
+
+      const promise = new Promise((resolve, reject) => {
+        const cfg = SDK.SpeechConfig.fromSubscription(state.azureKey, state.azureRegion || "westeurope");
+        cfg.speechSynthesisOutputFormat = SDK.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3;
+        const synth = new SDK.SpeechSynthesizer(cfg, null);
+        const bounds = [];
+        synth.wordBoundary = (s, e) => {
+          const type = String(e.boundaryType || "");
+          if (/punct/i.test(type)) return;
+          bounds.push({ t: (e.audioOffset || 0) / 1e7, text: e.text || "" });
+        };
+        const timer = setTimeout(() => { try { synth.close(); } catch (er) {} reject(new Error("Zeitüberschreitung")); }, 9000);
+        synth.speakSsmlAsync(ssml, r => {
+          clearTimeout(timer);
+          try { synth.close(); } catch (er) {}
+          if (r && r.reason === SDK.ResultReason.SynthesizingAudioCompleted && r.audioData) resolve({ data: r.audioData, bounds });
+          else reject(new Error((r && r.errorDetails) || "Sprachausgabe fehlgeschlagen"));
+        }, err => {
+          clearTimeout(timer);
+          try { synth.close(); } catch (er) {}
+          reject(new Error(String(err)));
+        });
+      });
+      const entry = promise.then(async ({ data, bounds }) => ({ buf: await decodeAudio(data), bounds }));
+      ttsCache.set(ssml, entry);
+      entry.catch(() => ttsCache.delete(ssml));
+      if (ttsCache.size > 250) ttsCache.delete(ttsCache.keys().next().value);
+      return entry;
+    }
+
+    function prefetchSpeech(text, rate) {
+      if (!azureTtsActive()) return;
+      synthAzure(buildSsml(text, rate)).catch(() => {});
+    }
+
+    function stopAudio() {
+      if (currentTicker) { clearInterval(currentTicker); currentTicker = null; }
+      if (currentSource) {
+        const s = currentSource;
+        currentSource = null;
+        try { s.onended = null; s.stop(); } catch (e) {}
+      }
+    }
+
+    function playEntry(entry, onWord, onEnd) {
+      stopAudio();
+      unlockAudio();
+      const src = audioCtx.createBufferSource();
+      src.buffer = entry.buf;
+      src.connect(audioCtx.destination);
+      const t0 = audioCtx.currentTime + 0.05;
+      src.start(t0);
+      currentSource = src;
+      if (onWord && entry.bounds.length) {
+        let i = 0;
+        currentTicker = setInterval(() => {
+          if (currentSource !== src) return;
+          const elapsed = audioCtx.currentTime - t0;
+          while (i < entry.bounds.length && entry.bounds[i].t <= elapsed + 0.03) {
+            onWord(i, entry.bounds[i]);
+            i++;
+          }
+        }, 30);
+      }
+      src.onended = () => {
+        if (currentSource !== src) return;
+        currentSource = null;
+        if (currentTicker) { clearInterval(currentTicker); currentTicker = null; }
+        if (onEnd) onEnd();
+      };
+    }
+
+    // Stoppt jede laufende Sprachausgabe (Gerät und Azure)
+    function stopSpeech() {
+      speakId++;
+      if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      stopAudio();
+      ttsSpeaking = false;
+      const stage = document.getElementById("dock-avatar-stage");
+      if (stage) stage.classList.remove("speaking");
+    }
+
+    function readingRate() {
+      // Kindertempo -> Sprechtempo der Azure-Stimme (normal ca. 130 Wörter/Min.)
+      return Math.min(1.0, Math.max(0.55, state.wpm / 120));
+    }
+
+    /*************************************************************************
+     * 3b. KINDERKONTEN (NUR AUF DIESEM GERÄT) & EIGENE TEXTE
+     *************************************************************************/
+    // Einfache Prüfsumme für die Kinder-PIN (schützt vor Neugier unter Kindern, nicht vor Fachleuten)
+    function pinHash(pin, salt) {
+      let h = 2166136261;
+      const s = salt + ":" + pin;
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(16);
+    }
+
+    function currentChild() {
+      return state.childId ? store.children.find(c => c.id === state.childId) || null : null;
+    }
+
+    function childSessions(childId) {
+      return store.sessions.filter(s => s.childId === childId);
+    }
+
+    // Lernstand eines Kindes aus allen gespeicherten Sitzungen
+    function childSummary(child) {
+      const sessions = childSessions(child.id);
+      const texts = new Set();
+      let passes = 0, minutes = 0, soloWords = 0, soloCorrect = 0, selfCorr = 0, errors = 0;
+      const hot = emptyHotspots();
+      sessions.forEach(s => {
+        (s.texts || []).forEach(t => {
+          if ((t.passes || []).length >= 4) texts.add(t.id);
+          passes += (t.passes || []).length;
+        });
+        minutes += s.minutes || 0;
+        soloWords += s.soloWords || 0;
+        soloCorrect += s.soloCorrectFirst || 0;
+        selfCorr += s.selfCorrections || 0;
+        errors += s.errors || 0;
+        Object.entries(s.hotspots || {}).forEach(([k, v]) => { hot[k] = (hot[k] || 0) + v; });
+      });
+      const last = sessions.map(s => s.date).sort().pop() || null;
+      return {
+        sessions: sessions.length, textsDone: texts.size, passes, minutes, selfCorr, errors, hotspots: hot, last,
+        soloAccuracy: soloWords > 0 ? Math.round((soloCorrect / soloWords) * 100) : null
+      };
+    }
+
+    function allTexts() {
+      return TEXT_LIBRARY.concat(store.customTexts || []);
+    }
+
+    function allCategories() {
+      const cats = [];
+      allTexts().forEach(t => { if (!cats.includes(t.category)) cats.push(t.category); });
+      return cats;
+    }
+
+    // Förderschwerpunkt eines eigenen Textes automatisch bestimmen
+    function detectTextFocus(paragraphs) {
+      const count = { sch: 0, ch: 0, qu: 0, st_sp: 0 };
+      paragraphs.join(" ").split(/\s+/).forEach(raw => {
+        const units = graphemeUnits(cleanWord(raw));
+        units.forEach((u, k) => {
+          if (u.text === "sch") count.sch++;
+          else if (u.text === "ch") count.ch++;
+          else if (u.text === "qu") count.qu++;
+          else if ((u.text === "st" || u.text === "sp") && k === 0) count.st_sp++;
+        });
+      });
+      return Object.entries(count).sort((a, b) => b[1] - a[1])[0][0];
+    }
+
+    // ----- PIN-Feld (große Tasten für Kinder) -----
+    let pinPadCallback = null;
+    let pinPadValue = "";
+
+    function askPin(title, cb) {
+      pinPadCallback = cb;
+      pinPadValue = "";
+      document.getElementById("pinpad-title").textContent = title;
+      document.getElementById("pinpad-error").classList.add("hidden");
+      updatePinDots();
+      document.getElementById("modal-pinpad").classList.remove("hidden");
+    }
+
+    function updatePinDots() {
+      document.querySelectorAll("#pinpad-dots span").forEach((d, i) => d.classList.toggle("filled", i < pinPadValue.length));
+    }
+
+    function pinPadError(msg) {
+      const e = document.getElementById("pinpad-error");
+      e.textContent = msg;
+      e.classList.remove("hidden");
+      pinPadValue = "";
+      updatePinDots();
+    }
+
+    document.querySelectorAll("#pinpad-keys button").forEach(b => {
+      b.addEventListener("click", () => {
+        const k = b.dataset.k;
+        if (k === "del") pinPadValue = pinPadValue.slice(0, -1);
+        else if (pinPadValue.length < 4) pinPadValue += k;
+        updatePinDots();
+        if (pinPadValue.length === 4 && pinPadCallback) {
+          const v = pinPadValue;
+          setTimeout(() => { if (pinPadCallback) pinPadCallback(v); }, 150);
+        }
+      });
+    });
+
+    function closePinPad() {
+      pinPadCallback = null;
+      document.getElementById("modal-pinpad").classList.add("hidden");
+    }
+    document.getElementById("btn-pinpad-cancel").addEventListener("click", closePinPad);
+
+    // ----- Profilauswahl -----
+    function renderProfiles() {
+      const box = document.getElementById("profile-list");
+      box.innerHTML = "";
+      const kids = [...store.children].sort((a, b) => a.nickname.localeCompare(b.nickname, "de"));
+      document.getElementById("profile-empty").classList.toggle("hidden", kids.length > 0);
+      kids.forEach(c => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "avatar-option profile-card";
+        card.innerHTML = `<div class="avatar-preview">${AVATAR_SVGS[c.avatar] ? AVATAR_SVGS[c.avatar].svg : ""}</div><span>${escapeHtml(c.nickname)}</span>`;
+        card.addEventListener("click", () => {
+          askPin(`Hallo ${c.nickname}! Tippe deine Geheimzahl.`, pin => {
+            if (pinHash(pin, c.id) !== c.pinHash) { pinPadError("Die Zahl stimmt nicht. Versuch es noch einmal."); return; }
+            closePinPad();
+            loginChild(c);
+          });
+        });
+        box.appendChild(card);
+      });
+    }
+
+    function loginChild(c) {
+      state.childId = c.id;
+      state.nickname = c.nickname;
+      state.avatarKey = AVATAR_SVGS[c.avatar] ? c.avatar : "fox";
+      updateDockAvatar();
+      // Neue Sitzung, Zähler zurücksetzen
+      Object.assign(state, {
+        soloWords: 0, soloCorrectFirst: 0, selfCorrections: 0, helpedCorrections: 0, adultConfirmed: 0, errors: 0,
+        errorHotspots: emptyHotspots(), errorLog: [], azureErrors: 0, azureUnsure: 0, azureLast: null,
+        sessionSeconds: 0, sessionPromptShown: false, calAccuracy: null
+      });
+      if (c.wpm) {
+        state.wpm = c.wpm;
+        state.wpmMeasured = true;
+        state.speechRate = Number(Math.min(1.05, Math.max(0.72, 0.55 + (state.wpm / 220))).toFixed(2));
+        document.getElementById("badge-wpm").textContent = `Tempo: ${state.wpm} Wörter/Min`;
+      } else {
+        state.wpm = DEFAULT_WPM;
+        state.wpmMeasured = false;
+        document.getElementById("badge-wpm").textContent = "Tempo: wird ermittelt";
+      }
+      state.sessionId = "s" + Date.now();
+      state.sessionStarted = true;
+      c.lastSeen = new Date().toISOString();
+      persistSession();
+      document.getElementById("badge-player").textContent = `Sportler: ${c.nickname}`;
+      document.getElementById("btn-logout").classList.remove("hidden");
+      showHello(c);
+    }
+
+    function showHello(c) {
+      const sum = childSummary(c);
+      const lines = [];
+      if (sum.passes === 0) {
+        lines.push("Schön, dass du da bist! Heute ist dein erstes Training.");
+      } else {
+        lines.push(`Du hast schon <strong>${sum.textsDone}</strong> ${sum.textsDone === 1 ? "Text" : "Texte"} ganz geschafft und <strong>${sum.passes}</strong> Lesedurchgänge gelesen.`);
+        if (sum.selfCorr > 0) lines.push(`Du hast dich schon <strong>${sum.selfCorr}</strong>-mal selbst verbessert. Super!`);
+      }
+      document.getElementById("hello-title").textContent = `Hallo ${c.nickname}!`;
+      document.getElementById("hello-body").innerHTML = lines.map(l => `<p>${l}</p>`).join("");
+      document.getElementById("btn-hello-topics").classList.toggle("hidden", !c.wpm);
+      showScreen("screen-hello");
+      trainerSpeak(`Hallo ${c.nickname}! ${c.wpm ? "Wollen wir uns kurz aufwärmen oder gleich ein Thema aussuchen?" : "Zuerst machen wir einen kurzen Aufwärm-Check."}`);
+    }
+
+    function logout() {
+      if (state.isReading) haltReading();
+      state.isReading = false;
+      state.userPaused = false;
+      pausedForModal = false;
+      persistSession();
+      stopSpeech();
+      state.childId = null;
+      state.sessionId = null;
+      state.sessionStarted = false;
+      state.nickname = "Sportler";
+      document.getElementById("badge-player").textContent = "Sportler: –";
+      document.getElementById("badge-wpm").textContent = "Tempo: –";
+      document.getElementById("badge-timer").textContent = "Zeit: 00:00";
+      document.getElementById("btn-logout").classList.add("hidden");
+      renderProfiles();
+      showScreen("screen-welcome");
+    }
+
+    // ----- Neues Kind anlegen -----
+    let newChildPin = null;
+
+    function openNewChild() {
+      document.getElementById("input-nickname").value = "";
+      document.getElementById("newchild-error").classList.add("hidden");
+      newChildPin = null;
+      document.getElementById("newchild-pin-state").textContent = "Noch keine Geheimzahl gewählt.";
+      showScreen("screen-newchild");
+      trainerSpeak("Such dir einen Spitznamen, einen Trainer und eine Geheimzahl mit vier Ziffern aus.");
+    }
+
+    function chooseNewChildPin() {
+      askPin("Wähle eine Geheimzahl mit 4 Ziffern.", first => {
+        askPin("Tippe die Geheimzahl noch einmal.", second => {
+          if (first !== second) { pinPadError("Die Zahlen waren nicht gleich. Nochmal von vorne."); setTimeout(chooseNewChildPin, 900); return; }
+          closePinPad();
+          newChildPin = first;
+          document.getElementById("newchild-pin-state").textContent = "Geheimzahl gewählt ✓ (merk sie dir gut!)";
+        });
+      });
+    }
+
+    function createChild() {
+      const name = document.getElementById("input-nickname").value.trim();
+      const err = document.getElementById("newchild-error");
+      const fail = msg => { err.textContent = msg; err.classList.remove("hidden"); };
+      if (!name) return fail("Bitte gib einen Spitznamen ein.");
+      if (store.children.some(c => c.nickname.toLowerCase() === name.toLowerCase())) return fail("Diesen Spitznamen gibt es schon. Bitte wähle einen anderen.");
+      if (!newChildPin) return fail("Bitte wähle zuerst eine Geheimzahl.");
+      const id = "k" + Date.now() + Math.floor(Math.random() * 1000);
+      const child = { id, nickname: name, avatar: state.avatarKey, pinHash: pinHash(newChildPin, id), created: new Date().toISOString(), wpm: null };
+      store.children.push(child);
+      saveStore();
+      loginChild(child);
+    }
+
+    document.getElementById("btn-new-child").addEventListener("click", openNewChild);
+    document.getElementById("btn-newchild-pin").addEventListener("click", chooseNewChildPin);
+    document.getElementById("btn-newchild-create").addEventListener("click", createChild);
+    document.getElementById("btn-newchild-back").addEventListener("click", () => { renderProfiles(); showScreen("screen-welcome"); });
+    document.getElementById("btn-logout").addEventListener("click", logout);
+    document.getElementById("btn-hello-cal").addEventListener("click", startCalibrationScreen);
+    document.getElementById("btn-hello-topics").addEventListener("click", () => {
+      state.selectedCategory = null;
+      renderCategories();
+      showScreen("screen-topics");
+      trainerSpeak("Worüber möchtest du heute lesen? Tippe ein Thema an oder nutze das Suchfenster.");
+    });
+
+    function startCalibrationScreen() {
+      renderCalibrationText();
+      showScreen("screen-calibration");
+      const micNote = (recognitionAvailable || azureActive())
+        ? "Klicke auf „Aufwärm-Text starten“ und lies den Text in deinem normalen Tempo vor."
+        : "Dieses Gerät kann leider nicht zuhören. Du kannst den Text trotzdem laut lesen.";
+      trainerSpeak(`Zuerst machen wir einen kurzen Aufwärm-Check. ${micNote}`);
+    }
+
+    // ----- Lehrkraft: Kinder verwalten -----
+    function renderChildrenAdmin() {
+      const box = document.getElementById("teacher-children");
+      const kids = [...store.children].sort((a, b) => a.nickname.localeCompare(b.nickname, "de"));
+      if (!kids.length) { box.innerHTML = "<p class='small-note'>Noch keine Kinder angelegt. Kinder legen ihr Konto auf der Startseite selbst an.</p>"; return; }
+      box.innerHTML = `<table class="history-table"><thead><tr><th>Kind</th><th>Sitzungen</th><th>Zuletzt</th><th>Tempo</th><th>Genauigkeit allein</th><th>Texte ganz / Durchgänge</th><th>Schwerpunkte</th><th></th></tr></thead><tbody>` +
+        kids.map(c => {
+          const s = childSummary(c);
+          const last = s.last ? new Date(s.last).toLocaleDateString("de-DE") : "–";
+          return `<tr><td><b>${escapeHtml(c.nickname)}</b></td><td>${s.sessions}</td><td>${last}</td><td>${c.wpm || "–"}</td>
+            <td>${s.soloAccuracy !== null ? s.soloAccuracy + " %" : "–"}</td><td>${s.textsDone} / ${s.passes}</td>
+            <td>${escapeHtml(formatHotspots(s.hotspots))}</td>
+            <td class="row-actions">
+              <button class="btn-ghost" data-act="show" data-id="${c.id}" type="button">Sitzungen</button>
+              <button class="btn-ghost" data-act="pin" data-id="${c.id}" type="button">PIN neu</button>
+              <button class="btn-ghost" data-act="del" data-id="${c.id}" type="button">Löschen</button>
+            </td></tr>`;
+        }).join("") + "</tbody></table>";
+      box.querySelectorAll("button[data-act]").forEach(b => b.addEventListener("click", () => {
+        const c = store.children.find(x => x.id === b.dataset.id);
+        if (!c) return;
+        if (b.dataset.act === "show") {
+          document.getElementById("teacher-history-filter").value = c.id;
+          renderHistory();
+          document.getElementById("teacher-history").scrollIntoView({ behavior: "smooth" });
+        } else if (b.dataset.act === "pin") {
+          const p = prompt(`Neue Geheimzahl (4 Ziffern) für ${c.nickname}:`);
+          if (p === null) return;
+          if (!/^\d{4}$/.test(p.trim())) { alert("Bitte genau 4 Ziffern eingeben."); return; }
+          c.pinHash = pinHash(p.trim(), c.id);
+          saveStore();
+          alert("Die Geheimzahl wurde geändert.");
+        } else if (b.dataset.act === "del") {
+          if (!confirm(`${c.nickname} und alle Sitzungen dieses Kindes löschen?`)) return;
+          store.children = store.children.filter(x => x.id !== c.id);
+          store.sessions = store.sessions.filter(s => s.childId !== c.id);
+          saveStore();
+          if (state.childId === c.id) logout();
+          renderChildrenAdmin();
+          renderHistoryFilter();
+          renderHistory();
+        }
+      }));
+    }
+
+    function renderHistoryFilter() {
+      const sel = document.getElementById("teacher-history-filter");
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">Alle Kinder</option>` +
+        [...store.children].sort((a, b) => a.nickname.localeCompare(b.nickname, "de"))
+          .map(c => `<option value="${c.id}">${escapeHtml(c.nickname)}</option>`).join("");
+      sel.value = store.children.some(c => c.id === cur) ? cur : "";
+    }
+
+    // ----- Lehrkraft: eigene Texte -----
+    function renderCustomTexts() {
+      const box = document.getElementById("custom-text-list");
+      const list = store.customTexts || [];
+      box.innerHTML = list.length
+        ? list.map(t => `<div class="custom-row"><span><b>${escapeHtml(t.title)}</b> <small>(${escapeHtml(t.category)}, Schwerpunkt ${displayGrapheme(t.focus)})</small></span>
+            <button class="btn-ghost" data-del="${t.id}" type="button">Löschen</button></div>`).join("")
+        : "<p class='small-note'>Noch keine eigenen Texte.</p>";
+      box.querySelectorAll("button[data-del]").forEach(b => b.addEventListener("click", () => {
+        if (!confirm("Diesen Text löschen?")) return;
+        store.customTexts = store.customTexts.filter(t => t.id !== b.dataset.del);
+        saveStore();
+        renderCustomTexts();
+      }));
+      document.getElementById("custom-cat-list").innerHTML = allCategories().map(c => `<option value="${escapeHtml(c)}">`).join("");
+    }
+
+    document.getElementById("btn-custom-save").addEventListener("click", () => {
+      const title = document.getElementById("custom-title").value.trim();
+      const category = document.getElementById("custom-category").value.trim() || "Eigene Texte";
+      const raw = document.getElementById("custom-body").value.trim();
+      const msg = document.getElementById("custom-msg");
+      if (!title || !raw) { msg.textContent = "Bitte Titel und Text eingeben."; return; }
+      const paragraphs = raw.split(/\n\s*\n/).map(p => p.replace(/\s+/g, " ").trim()).filter(Boolean);
+      const definitions = {};
+      document.getElementById("custom-defs").value.split("\n").forEach(line => {
+        const m = line.match(/^\s*([^:]+?)\s*:\s*(.+)$/);
+        if (m) definitions[m[1]] = m[2].trim();
+      });
+      store.customTexts = store.customTexts || [];
+      store.customTexts.push({
+        id: "c" + Date.now(), category, subcategory: title, title, paragraphs, definitions,
+        focus: detectTextFocus(paragraphs), custom: true
+      });
+      saveStore();
+      ["custom-title", "custom-body", "custom-defs"].forEach(id => { document.getElementById(id).value = ""; });
+      msg.textContent = `„${title}“ wurde gespeichert.`;
+      renderCustomTexts();
+    });
+
+    // ----- Sicherung (Datei) -----
+    function exportBackup() {
+      const data = JSON.parse(JSON.stringify(store));
+      delete data.pin;                                   // Lehrkraft-PIN nicht in die Datei
+      if (data.settings) delete data.settings.azureKey;  // Azure-Schlüssel nie exportieren
+      data.exported = new Date().toISOString();
+      data.app = "tandem-lesetrainer";
+      const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `tandem-lesetrainer-sicherung-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+
+    // Zusammenführen: gleiche Kinder/Sitzungen/Texte (gleiche Kennung) werden nicht doppelt angelegt
+    function importBackup(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        let data;
+        try { data = JSON.parse(reader.result); } catch (e) { alert("Die Datei konnte nicht gelesen werden."); return; }
+        if (!data || data.app !== "tandem-lesetrainer") { alert("Das ist keine Sicherung des Tandem-Lesetrainers."); return; }
+        const merge = (target, items) => {
+          (items || []).forEach(it => {
+            const i = target.findIndex(x => x.id === it.id);
+            if (i < 0) target.push(it);
+            else if ((it.date || it.lastSeen || "") > (target[i].date || target[i].lastSeen || "")) target[i] = it;
+          });
+        };
+        store.children = store.children || [];
+        store.customTexts = store.customTexts || [];
+        const before = { k: store.children.length, s: store.sessions.length, t: store.customTexts.length };
+        merge(store.children, data.children);
+        merge(store.sessions, data.sessions);
+        merge(store.customTexts, data.customTexts);
+        saveStore();
+        alert(`Übernommen: ${store.children.length - before.k} neue Kinder, ${store.sessions.length - before.s} neue Sitzungen, ${store.customTexts.length - before.t} neue Texte.`);
+        renderChildrenAdmin();
+        renderHistoryFilter();
+        renderHistory();
+        renderCustomTexts();
+        renderProfiles();
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById("btn-backup-export").addEventListener("click", exportBackup);
+    document.getElementById("btn-backup-import").addEventListener("click", () => document.getElementById("backup-file").click());
+    document.getElementById("backup-file").addEventListener("change", e => {
+      const f = e.target.files && e.target.files[0];
+      if (f) importBackup(f);
+      e.target.value = "";
+    });
+    document.getElementById("teacher-history-filter").addEventListener("change", renderHistory);
+
+    /*************************************************************************
      * 5. HILFSFUNKTIONEN: WORTVERGLEICH
      *************************************************************************/
     function cleanWord(str) {
@@ -1838,7 +2869,42 @@
       if (n < 5) return false;
       const tol = n >= 8 ? 2 : 1;
       if (Math.abs(tok.length - n) > tol) return false;
-      return levenshtein(tok, target) <= tol;
+      // Abweichung nur tolerieren, wenn es gleich klingt (Erkennungsfehler), nicht bei echten Lesefehlern
+      // und die Vokale gleich bleiben (sonst würde z. B. "schliecht" statt "schleicht" übersehen)
+      return levenshtein(tok, target) <= tol && koeln(tok) === koeln(target) && vowelSkeleton(tok) === vowelSkeleton(target);
+    }
+
+    function vowelSkeleton(w) {
+      return graphemeUnits(w).filter(u => VOWEL_UNITS.has(u.text)).map(u => u.text).join("-");
+    }
+
+    // Kölner Phonetik: Lautcode für deutsche Wörter (gleich klingende Wörter haben den gleichen Code)
+    function koeln(word) {
+      const w = String(word).toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "s").replace(/[^a-z]/g, "");
+      let code = "";
+      for (let i = 0; i < w.length; i++) {
+        const c = w[i], prev = w[i - 1] || "", next = w[i + 1] || "";
+        let d = "";
+        if ("aeijouy".includes(c)) d = "0";
+        else if (c === "h") d = "";
+        else if (c === "b") d = "1";
+        else if (c === "p") d = next === "h" ? "3" : "1";
+        else if (c === "d" || c === "t") d = "csz".includes(next) && next ? "8" : "2";
+        else if ("fvw".includes(c)) d = "3";
+        else if ("gkq".includes(c)) d = "4";
+        else if (c === "c") {
+          if (i === 0) d = "ahkloqrux".includes(next) && next ? "4" : "8";
+          else d = ("ahkoqux".includes(next) && next && !"sz".includes(prev)) ? "4" : "8";
+        } else if (c === "x") d = "ckq".includes(prev) && prev ? "8" : "48";
+        else if (c === "l") d = "5";
+        else if (c === "m" || c === "n") d = "6";
+        else if (c === "r") d = "7";
+        else if (c === "s" || c === "z") d = "8";
+        code += d;
+      }
+      let out = "";
+      for (let i = 0; i < code.length; i++) if (code[i] !== code[i - 1]) out += code[i];
+      return out[0] + out.slice(1).replace(/0/g, "");
     }
 
     // Sucht das Zielwort in den gehörten Wörtern; zusammengesetzte Wörter werden
@@ -1860,6 +2926,163 @@
     }
 
     /*************************************************************************
+     * 5b. BUCHSTABENGRUPPEN, FEHLERSTELLE IM WORT, SILBEN
+     *************************************************************************/
+    const MULTI_UNITS = ["sch", "chs", "ch", "ck", "qu", "ei", "ai", "ie", "eu", "äu", "au", "pf", "tz", "ph"];
+    const UNIT_IPA = { sch: "ʃ", qu: "kv", chs: "ks", ei: "aɪ̯", ai: "aɪ̯", ie: "iː", eu: "ɔʏ̯", äu: "ɔʏ̯", au: "aʊ̯",
+      pf: "pf", tz: "ts", ck: "k", ph: "f", st: "ʃt", sp: "ʃp" };
+    const VOWEL_UNITS = new Set(["a", "e", "i", "o", "u", "ä", "ö", "ü", "y", "ei", "ai", "ie", "eu", "äu", "au"]);
+
+    // Zerlegt ein (kleingeschriebenes, bereinigtes) Wort in Buchstabengruppen
+    function graphemeUnits(word) {
+      const w = String(word).toLowerCase();
+      const units = [];
+      let i = 0;
+      while (i < w.length) {
+        let u = null;
+        if (i === 0 && (w.startsWith("st") || w.startsWith("sp"))) u = w.slice(0, 2);
+        else for (const m of MULTI_UNITS) { if (w.startsWith(m, i)) { u = m; break; } }
+        if (!u) u = w[i];
+        units.push({ text: u, start: i, end: i + u.length });
+        i += u.length;
+      }
+      return units;
+    }
+
+    // ‹ch› klingt nach a, o, u, au wie in "Bach" [x], sonst wie in "ich" [ç]
+    function unitIpa(units, k) {
+      const u = units[k].text;
+      if (u === "ch") {
+        const prev = k > 0 ? units[k - 1].text : "";
+        return ["a", "o", "u", "au"].includes(prev) ? "x" : "ç";
+      }
+      return UNIT_IPA[u] || null;
+    }
+
+    function soundToken(units, k) {
+      const ipa = unitIpa(units, k);
+      return ipa ? `[[${ipa}|${units[k].text}]]` : `‹${units[k].text}›`;
+    }
+
+    function hotspotKey(unitText) {
+      if (unitText === "sch") return "sch";
+      if (unitText === "ch") return "ch";
+      if (unitText === "qu") return "qu";
+      if (unitText === "st" || unitText === "sp") return "st_sp";
+      if (["ei", "ai", "ie"].includes(unitText)) return "ei_ie";
+      if (["au", "eu", "äu"].includes(unitText)) return "au_eu";
+      return "andere";
+    }
+
+    const HOTSPOT_LABELS = { sch: "sch", ch: "ch", qu: "qu", st_sp: "st/sp", ei_ie: "ei/ie", au_eu: "au/eu", andere: "andere Stellen" };
+
+    function emptyHotspots() {
+      return { sch: 0, ch: 0, qu: 0, st_sp: 0, ei_ie: 0, au_eu: 0, andere: 0 };
+    }
+
+    // Buchstabengruppen, die im Text dezent hervorgehoben werden
+    function focusUnitIndexes(units) {
+      const out = [];
+      units.forEach((u, k) => {
+        if (u.text === "sch" || u.text === "qu" || u.text === "ch" || ((u.text === "st" || u.text === "sp") && k === 0)) out.push(k);
+      });
+      return out;
+    }
+
+    /**
+     * Vergleicht das Gehörte mit dem Zielwort und bestimmt die Fehlerstelle.
+     * Rückgabe: Bereich im Wort, betroffene Buchstabengruppe, Lage (Anfang/Mitte/Ende/ganz).
+     */
+    function analyzeMisread(heardTok, target) {
+      const t = target, h = String(heardTok || "");
+      if (!t || !h) return null;
+      let p = 0;
+      while (p < t.length && p < h.length && t[p] === h[p]) p++;
+      let s = 0;
+      while (s < t.length - p && s < h.length - p && t[t.length - 1 - s] === h[h.length - 1 - s]) s++;
+      let a = p, b = t.length - s;
+      if (b <= a) { a = Math.min(p, t.length - 1); b = a + 1; }
+      const units = graphemeUnits(t);
+      const hit = units.map((u, k) => ({ ...u, k })).filter(u => u.end > a && u.start < b);
+      if (!hit.length) return null;
+      const start = hit[0].start, end = hit[hit.length - 1].end;
+      let where;
+      if ((end - start) / t.length > 0.7 || t.length <= 3) where = "ganz";
+      else {
+        const center = (start + end) / 2 / t.length;
+        where = center < 0.34 ? "Anfang" : (center > 0.66 ? "Ende" : "Mitte");
+      }
+      const main = hit.find(u => u.text.length > 1) || null; // nur echte Buchstabengruppen (sch, st, ei ...)
+      return { start, end, where, units, main, heard: h };
+    }
+
+    // Grobe Silbentrennung: je Silbe ein Vokal; zwischen Vokalen bleibt ein Mitlaut vorne,
+    // weitere Mitlaute kommen zur nächsten Silbe (schat-ti-gen, Zu-cker)
+    function syllables(word) {
+      const units = graphemeUnits(word);
+      const nuclei = [];
+      units.forEach((u, k) => { if (VOWEL_UNITS.has(u.text)) nuclei.push(k); });
+      if (nuclei.length <= 1) return [{ start: 0, end: word.length }];
+      const cuts = [];
+      for (let n = 0; n < nuclei.length - 1; n++) {
+        const between = nuclei[n + 1] - nuclei[n] - 1;
+        let cutUnit;
+        if (between <= 1) cutUnit = nuclei[n] + 1;
+        else cutUnit = nuclei[n + 1] - 1;
+        cuts.push(units[cutUnit].start);
+      }
+      const out = [];
+      let last = 0;
+      cuts.forEach(c => { if (c > last) { out.push({ start: last, end: c }); last = c; } });
+      out.push({ start: last, end: word.length });
+      return out;
+    }
+
+    // Abbildung: Position im bereinigten Wort -> Position im Originaltext (mit Satzzeichen)
+    function cleanToRawMap(raw) {
+      const map = [];
+      for (let i = 0; i < raw.length; i++) {
+        if (cleanWord(raw[i]) !== "") map.push(i);
+      }
+      return map;
+    }
+
+    /**
+     * Baut das HTML eines Wortes mit Markierungen.
+     * marks: [{start, end, cls}] bezogen auf das bereinigte Wort; spätere Markierungen haben Vorrang.
+     */
+    function renderWordHtml(raw, marks) {
+      const map = cleanToRawMap(raw);
+      const cls = new Array(raw.length).fill("");
+      (marks || []).forEach(m => {
+        for (let i = m.start; i < m.end && i < map.length; i++) cls[map[i]] = m.cls;
+      });
+      let html = "";
+      let i = 0;
+      while (i < raw.length) {
+        const c = cls[i];
+        let j = i;
+        while (j < raw.length && cls[j] === c) j++;
+        const part = escapeHtml(raw.slice(i, j));
+        html += c ? `<span class="${c}">${part}</span>` : part;
+        i = j;
+      }
+      return html;
+    }
+
+    function focusMarks(wordObj) {
+      const units = graphemeUnits(wordObj.clean);
+      return focusUnitIndexes(units).map(k => ({ start: units[k].start, end: units[k].end, cls: "grapheme-mark" }));
+    }
+
+    function renderWord(idx, extraMarks) {
+      const w = state.words[idx];
+      const el = document.getElementById(`read-w-${idx}`);
+      if (!w || !el) return;
+      el.innerHTML = renderWordHtml(w.text, focusMarks(w).concat(extraMarks || []));
+    }
+
+    /*************************************************************************
      * 6. INITIALISIERUNG: AVATARE, TIMER & NAVIGATION
      *************************************************************************/
     function renderAvatars() {
@@ -1877,14 +3100,14 @@
     }
 
     function showScreen(screenId) {
-      ["screen-welcome", "screen-calibration", "screen-topics", "screen-reading", "screen-goodbye"]
+      ["screen-welcome", "screen-newchild", "screen-hello", "screen-calibration", "screen-topics", "screen-reading", "screen-goodbye"]
         .forEach(id => document.getElementById(id).classList.add("hidden"));
       document.getElementById(screenId).classList.remove("hidden");
     }
 
     // Sitzungs-Timer (läuft ab dem Aufwärm-Check)
     setInterval(() => {
-      if (!state.sessionStarted) return;
+      if (!state.sessionStarted || state.userPaused) return;
       state.sessionSeconds++;
       const mins = String(Math.floor(state.sessionSeconds / 60)).padStart(2, "0");
       const secs = String(state.sessionSeconds % 60).padStart(2, "0");
@@ -1919,21 +3142,6 @@
       if (lastSpokenText) trainerSpeak(document.getElementById("trainer-speech-text").textContent, lastSpokenText);
     });
 
-    document.getElementById("btn-start-setup").addEventListener("click", () => {
-      const rawName = document.getElementById("input-nickname").value.trim();
-      state.nickname = rawName || "Sportler";
-      document.getElementById("badge-player").textContent = `Sportler: ${state.nickname}`;
-      state.sessionId = "s" + Date.now();
-      state.sessionStarted = true;
-      persistSession();
-
-      renderCalibrationText();
-      showScreen("screen-calibration");
-      const micNote = recognitionAvailable
-        ? "Klicke auf „Aufwärm-Text starten“ und lies den Text in deinem normalen Tempo vor."
-        : "Dieses Gerät kann leider nicht zuhören. Du kannst den Text trotzdem laut lesen.";
-      trainerSpeak(`Super, ${state.nickname}! Zuerst machen wir einen kurzen Aufwärm-Check. ${micNote}`);
-    });
 
     /*************************************************************************
      * 7. SCHRITT 2: AUFWÄRM-CHECK (TEMPO & GENAUIGKEIT)
@@ -2077,7 +3285,6 @@
     /*************************************************************************
      * 8. SCHRITT 3: THEMENAUSWAHL & SUCHFENSTER
      *************************************************************************/
-    const CATEGORIES = ["Tiere", "Abenteuer", "Detektiv", "Hobby", "Freundschaft", "Alltag"];
 
     function renderCategories(filterText = "") {
       const grid = document.getElementById("topic-grid");
@@ -2090,7 +3297,7 @@
       if (query.length > 0) {
         breadcrumb.classList.remove("hidden");
         heading.textContent = `Suchergebnisse für „${filterText}“`;
-        const matches = TEXT_LIBRARY.filter(t =>
+        const matches = allTexts().filter(t =>
           t.category.toLowerCase().includes(query) ||
           t.subcategory.toLowerCase().includes(query) ||
           t.title.toLowerCase().includes(query)
@@ -2112,7 +3319,7 @@
       if (!state.selectedCategory) {
         breadcrumb.classList.add("hidden");
         heading.textContent = "Wähle ein Hauptthema aus";
-        CATEGORIES.forEach(cat => {
+        allCategories().forEach(cat => {
           const card = document.createElement("div");
           card.className = "topic-card";
           card.textContent = cat;
@@ -2126,7 +3333,7 @@
       } else {
         breadcrumb.classList.remove("hidden");
         heading.textContent = `Thema ${state.selectedCategory} – Wähle eine Geschichte`;
-        TEXT_LIBRARY.filter(t => t.category === state.selectedCategory).forEach(item => {
+        allTexts().filter(t => t.category === state.selectedCategory).forEach(item => {
           const card = document.createElement("div");
           card.className = "topic-card";
           card.textContent = item.subcategory;
@@ -2221,7 +3428,7 @@
     }
 
     function hideReadingButtons() {
-      ["btn-solo-toggle", "btn-repeat-word", "btn-manual-ok", "btn-manual-help"].forEach(id =>
+      ["btn-solo-toggle", "btn-repeat-word", "btn-manual-ok", "btn-manual-help", "btn-pause"].forEach(id =>
         document.getElementById(id).classList.add("hidden")
       );
     }
@@ -2235,19 +3442,19 @@
         const pEl = document.createElement("p");
         pEl.className = "reading-paragraph";
 
-        para.split(/\s+/).forEach(raw => {
+        para.split(/\s+/).filter(Boolean).forEach(raw => {
           const idx = state.words.length;
           const clean = cleanWord(raw);
           const grapheme = detectGrapheme(clean);
-          const defKey = raw.replace(/[.,!?;:„“"()]/g, "");
+          const defKey = raw.replace(/[.,!?;:„“"”()]/g, "");
           const hasDef = Boolean(textObj.definitions && textObj.definitions[defKey]);
-
-          state.words.push({ text: raw, clean, paragraphIndex: pIdx, grapheme, hasDef });
+          const wordObj = { text: raw, clean, paragraphIndex: pIdx, grapheme, hasDef };
+          state.words.push(wordObj);
 
           const span = document.createElement("span");
           span.className = "word-token" + (hasDef ? " has-def" : "");
           span.id = `read-w-${idx}`;
-          span.innerHTML = formatGraphemeHighlight(raw);
+          span.innerHTML = renderWordHtml(raw, focusMarks(wordObj));
           if (hasDef) span.addEventListener("click", () => openQuestionPortal(defKey));
 
           pEl.appendChild(span);
@@ -2259,7 +3466,7 @@
     }
 
     function formatGraphemeHighlight(word) {
-      return word.replace(/(sch|qu|ch)/i, '<span class="grapheme-mark">$1</span>');
+      return renderWordHtml(word, focusMarks({ clean: cleanWord(word) }));
     }
 
     document.getElementById("btn-tandem-start").addEventListener("click", () => {
@@ -2283,6 +3490,14 @@
       state.waitingForRepeat = false;
       state.wrongAttempt = false;
       state.passStartTime = Date.now();
+      state.userPaused = false;
+      state.lastMisread = null;
+      state.errorInfo = null;
+      state.passErrorStart = state.errorLog.length;
+      const pb = document.getElementById("btn-pause");
+      pb.textContent = "Pause";
+      pb.classList.remove("btn-success", "hidden");
+      document.getElementById("main-reading-surface").classList.remove("paused");
       azureCollected = { words: [], scores: [] };
       state.azureReference = state.currentTextObj.paragraphs.join(" ");
       state.passStats = { words: 0, correctFirst: 0, selfCorrections: 0, helped: 0, adult: 0, errors: 0, soloUsed: false, tandemUsed: false };
@@ -2290,6 +3505,7 @@
       state.words.forEach((_, idx) => {
         const el = document.getElementById(`read-w-${idx}`);
         if (el) el.classList.remove("active-word", "done-word", "error-word");
+        renderWord(idx);
       });
 
       document.getElementById("btn-solo-toggle").classList.remove("hidden");
@@ -2339,7 +3555,8 @@
     document.getElementById("btn-solo-toggle").addEventListener("click", () => {
       if (!state.isReading) return;
       state.isSoloMode = !state.isSoloMode;
-      if ("speechSynthesis" in window) { speakId++; window.speechSynthesis.cancel(); ttsSpeaking = false; }
+      stopSpeech();
+      if (state.userPaused) return;
       state.helpStep = 0;
       state.waitingForRepeat = false;
       document.getElementById("reading-feedback-bar").classList.remove("help-active");
@@ -2354,9 +3571,33 @@
         state.isSoloMode ? "Trainer liest wieder mit" : "Ich lese allein weiter";
     }
 
+    // Markiert ein Wort als aktuelles Wort (ohne Sprechen oder Zeitmessung)
+    function highlightWord(idx) {
+      state.words.forEach((_, i) => {
+        const el = document.getElementById(`read-w-${i}`);
+        if (!el) return;
+        el.classList.remove("active-word");
+        if (i < idx) el.classList.add("done-word"); else el.classList.remove("done-word");
+      });
+      state.currentWordIdx = idx;
+      const el = document.getElementById(`read-w-${idx}`);
+      if (el) {
+        el.classList.add("active-word");
+        el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
     function advanceToWord(idx) {
       clearTimers();
-      if (!state.isReading || pausedForModal) return;
+      if (!state.isReading || isPaused()) return;
+
+      // Fehlermarkierungen am bisherigen Wort entfernen
+      const prev = state.currentWordIdx;
+      if (state.words[prev]) {
+        renderWord(prev);
+        const pel = document.getElementById(`read-w-${prev}`);
+        if (pel) pel.classList.remove("error-word");
+      }
 
       if (idx >= state.words.length) {
         markDone(state.words.length - 1);
@@ -2364,27 +3605,14 @@
         return;
       }
 
-      // Alle Wörter vor idx als gelesen, ab idx als offen darstellen
-      state.words.forEach((_, i) => {
-        const el = document.getElementById(`read-w-${i}`);
-        if (!el) return;
-        el.classList.remove("active-word");
-        if (i < idx) el.classList.add("done-word"); else el.classList.remove("done-word");
-      });
-
-      state.currentWordIdx = idx;
+      highlightWord(idx);
       state.helpStep = 0;
       state.waitingForRepeat = false;
       state.wrongAttempt = false;
+      state.lastMisread = null;
+      state.errorInfo = null;
       document.getElementById("btn-repeat-word").classList.add("hidden");
       document.getElementById("reading-feedback-bar").classList.remove("help-active");
-
-      const currentEl = document.getElementById(`read-w-${idx}`);
-      if (currentEl) {
-        currentEl.classList.remove("error-word");
-        currentEl.classList.add("active-word");
-        currentEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
 
       if (!state.isSoloMode) {
         speakCurrentWord();
@@ -2401,24 +3629,90 @@
 
     // Trainer spricht das aktuelle Wort. Ohne Bewertung (Tandem ohne Kopfhörer) gibt er
     // damit das Tempo vor und geht nach dem Wort selbst weiter.
+    function speakableWord(wordObj) {
+      return wordObj.text.replace(/[„“"”()]/g, "").replace(/[.,!?;:]+$/, "");
+    }
+
+    // Satzende (Satzzeichen oder Absatzende) ab Wort idx
+    function sentenceEnd(idx) {
+      for (let i = idx; i < state.words.length; i++) {
+        if (/[.!?][“”"»]?$/.test(state.words[i].text)) return i;
+        if (i + 1 < state.words.length && state.words[i + 1].paragraphIndex !== state.words[i].paragraphIndex) return i;
+      }
+      return state.words.length - 1;
+    }
+
+    /**
+     * Trainer liest mit.
+     * - Tandem ohne Bewertung + Azure-Stimme: ganzer Satz flüssig, die Markierung folgt den Wortgrenzen.
+     * - sonst Wort für Wort (Gerätestimme oder Tandem mit Kopfhörern, wo der Trainer auf das Kind wartet).
+     */
     function speakCurrentWord() {
-      const wordObj = state.words[state.currentWordIdx];
+      const idx = state.currentWordIdx;
+      const wordObj = state.words[idx];
       if (!wordObj) return;
       const pacing = !isEvaluating();
-      const idx = state.currentWordIdx;
+
+      if (pacing && azureTtsActive()) {
+        speakSentenceFrom(idx);
+        return;
+      }
+
       const msPerWord = Math.round(60000 / state.wpm);
       const startedAt = Date.now();
-
-      speakRaw(wordObj.clean, state.speechRate, 1.05, () => {
-        if (!pacing || !state.isReading || state.currentWordIdx !== idx || isEvaluating()) return;
-        // Pause so wählen, dass ungefähr das Tempo des Kindes entsteht; am Satzende etwas länger
-        const spent = Date.now() - startedAt;
-        const sentenceEnd = /[.!?]$/.test(wordObj.text) ? 450 : 0;
-        const wait = Math.max(120, msPerWord - spent) + sentenceEnd;
-        state.paceTimer = setTimeout(() => {
-          if (state.isReading && state.currentWordIdx === idx && !isEvaluating()) advanceToWord(idx + 1);
-        }, wait);
+      speakRaw(speakableWord(wordObj), {
+        deviceRate: state.speechRate,
+        azureRate: readingRate(),
+        pitch: 1.05,
+        onEnd: () => {
+          if (!pacing || !state.isReading || isPaused() || state.currentWordIdx !== idx || isEvaluating()) return;
+          const spent = Date.now() - startedAt;
+          const sentencePause = /[.!?]$/.test(wordObj.text) ? 450 : 0;
+          const wait = Math.max(120, msPerWord - spent) + sentencePause;
+          state.paceTimer = setTimeout(() => {
+            if (state.isReading && !isPaused() && state.currentWordIdx === idx && !isEvaluating()) advanceToWord(idx + 1);
+          }, wait);
+        }
       });
+      for (let k = 1; k <= 3; k++) {
+        const w = state.words[idx + k];
+        if (w) prefetchSpeech(speakableWord(w), readingRate());
+      }
+    }
+
+    function speakSentenceFrom(idx) {
+      const end = sentenceEnd(idx);
+      const text = state.words.slice(idx, end + 1).map(w => w.text).join(" ");
+      let pointer = idx;
+      speakRaw(text, {
+        azureRate: readingRate(),
+        deviceRate: state.speechRate,
+        onWord: (i, b) => {
+          if (!state.isReading || isPaused() || isEvaluating()) return;
+          const bt = cleanWord(b.text);
+          if (!bt) return;
+          for (let j = pointer; j <= Math.min(end, pointer + 2); j++) {
+            const wc = state.words[j].clean;
+            if (wc === bt || wc.startsWith(bt) || bt.startsWith(wc)) {
+              if (j !== state.currentWordIdx) highlightWord(j);
+              pointer = j + 1;
+              return;
+            }
+          }
+        },
+        onEnd: () => {
+          if (!state.isReading || isPaused() || isEvaluating()) return;
+          highlightWord(end);
+          state.paceTimer = setTimeout(() => {
+            if (state.isReading && !isPaused() && !isEvaluating()) advanceToWord(end + 1);
+          }, 350);
+        }
+      });
+      // nächsten Satz schon vorbereiten (weniger Wartezeit)
+      if (end + 1 < state.words.length) {
+        const nEnd = sentenceEnd(end + 1);
+        prefetchSpeech(state.words.slice(end + 1, nEnd + 1).map(w => w.text).join(" "), readingRate());
+      }
     }
 
     // 4-Sekunden-Regel: Warten auf das Wort (und ggf. Selbstkorrektur), bevor die Hilfeleiter startet
@@ -2434,7 +3728,7 @@
     }
 
     function handleChildReadingSpeech() {
-      if (!micShouldListen()) return;
+      if (!micShouldListen() || isPaused()) return;
       let guard = 0;
       while (guard++ < 1000) {
         const target = state.words[state.currentWordIdx];
@@ -2455,25 +3749,34 @@
           }
         }
 
+        const noteMisreads = tokens => {
+          tokens.forEach(t => {
+            if (isPlausibleMisread(t, target.clean)) {
+              state.wrongAttempt = true;
+              state.lastMisread = t; // für die Fehlerstelle merken
+            }
+          });
+        };
+
         if (pos < 0) {
-          if (win.some(t => isPlausibleMisread(t, target.clean))) state.wrongAttempt = true;
-          // Sehr viele unpassende Wörter -> ältere verwerfen, damit der Puffer nicht wächst
+          noteMisreads(win);
           if (win.length > 8) heard.consumed += win.length - 5;
           return;
         }
 
-        if (win.slice(0, pos).some(t => isPlausibleMisread(t, target.clean))) state.wrongAttempt = true;
+        noteMisreads(win.slice(0, pos));
         heard.consumed += pos + 1;
 
         if (skippedShort) {
-          // kurzes Wort überspringen, ohne es zu zählen
           state.currentWordIdx++;
           state.wrongAttempt = false;
+          state.lastMisread = null;
         }
         onWordRead(false);
       }
     }
 
+    // Ein Wort wurde (vom Mikrofon oder von Erwachsenen) als richtig gelesen erkannt
     // Ein Wort wurde (vom Mikrofon oder von Erwachsenen) als richtig gelesen erkannt
     function onWordRead(byAdult) {
       const target = state.words[state.currentWordIdx];
@@ -2483,8 +3786,10 @@
       if (afterHelp) {
         if (byAdult) { state.adultConfirmed++; state.passStats.adult++; }
         else { state.helpedCorrections++; state.passStats.helped++; }
-        const gText = target.grapheme ? ` Du hast ‹${displayGrapheme(target.grapheme)}› gut gelesen!` : "";
-        const msg = `Genau richtig!${gText} Wir lesen den Satz noch einmal von vorne.`;
+        const info = state.errorInfo;
+        let praise = "Genau richtig!";
+        if (info && info.main) praise += ` Jetzt hast du ${soundToken(info.units, info.main.k)} richtig gelesen.`;
+        const msg = `${praise} Wir lesen den Satz noch einmal von vorne.`;
         setFeedback(msg);
         updateTeacherStats();
         const sentenceStart = findSentenceStart(state.currentWordIdx);
@@ -2493,9 +3798,8 @@
         state.waitingForRepeat = false;
         document.getElementById("btn-repeat-word").classList.add("hidden");
         document.getElementById("reading-feedback-bar").classList.remove("help-active");
-        // Kurz sprechen, dann weiter (Mikrofon-Echo wird währenddessen verworfen)
         trainerSpeak(msg, null, () => {
-          if (state.isReading) advanceToWord(sentenceStart);
+          if (state.isReading && !isPaused()) advanceToWord(sentenceStart);
         });
         return;
       }
@@ -2508,7 +3812,9 @@
         if (state.wrongAttempt && !byAdult) {
           state.selfCorrections++;
           state.passStats.selfCorrections++;
-          setFeedback(`Super, ${state.nickname}! Du hast dich selbst verbessert.`);
+          const info = state.lastMisread ? analyzeMisread(state.lastMisread, target.clean) : null;
+          const where = info && info.main ? ` bei ${soundToken(info.units, info.main.k)}` : "";
+          setFeedback(`Super, ${state.nickname}! Du hast dich${where} selbst verbessert.`);
         } else if (target.grapheme && Math.random() < 0.2) {
           setFeedback(`Stark! Du hast ‹${displayGrapheme(target.grapheme)}› in „${target.clean}“ als Einheit gelesen.`);
         }
@@ -2518,53 +3824,110 @@
     }
 
     function displayGrapheme(g) {
-      return g === "st_sp" ? "st/sp" : g;
+      return HOTSPOT_LABELS[g] || g;
     }
 
     // Abgestufte Hilfen (Hilfeleiter: 1. Einheit -> 2. Silbe -> 3. Ganzes Wort)
+    /**
+     * Abgestufte Hilfen, bezogen auf die Fehlerstelle:
+     *  1. Hinweis auf die Stelle (Anfang/Mitte/Ende) und die Buchstabengruppe, Stelle wird markiert
+     *  2. Silbe mit der Fehlerstelle vorsprechen
+     *  3. ganzes Wort vorsprechen und nachsprechen lassen
+     */
     function triggerGraduatedHelp() {
       clearTimers();
-      if (!state.isReading || pausedForModal) return;
-      const targetObj = state.words[state.currentWordIdx];
+      if (!state.isReading || isPaused()) return;
+      const idx = state.currentWordIdx;
+      const targetObj = state.words[idx];
       if (!targetObj) return;
+      const word = targetObj.clean;
 
-      const el = document.getElementById(`read-w-${state.currentWordIdx}`);
+      const el = document.getElementById(`read-w-${idx}`);
       if (el) el.classList.add("error-word");
 
       state.helpStep++;
       if (state.helpStep === 1) {
+        // Fehlerstelle aus dem Gehörten bestimmen (oder, wenn nichts gehört wurde, Wortanfang/Buchstabengruppe)
+        let info = state.lastMisread ? analyzeMisread(state.lastMisread, word) : null;
+        if (!info) {
+          const units = graphemeUnits(word);
+          const focusIdx = focusUnitIndexes(units)[0];
+          const k = focusIdx !== undefined ? focusIdx : 0;
+          info = { start: units[k].start, end: units[k].end, where: k === 0 ? "Anfang" : null, units,
+            main: units[k].text.length > 1 ? { ...units[k], k } : null, heard: null, silent: true };
+        }
+        state.errorInfo = info;
+
         state.errors++;
         state.passStats.errors++;
         state.passStats.words++;
         if (state.isSoloMode) state.soloWords++;
-        if (targetObj.grapheme) state.errorHotspots[targetObj.grapheme]++;
+        const key = info.main ? hotspotKey(info.main.text)
+          : (info.silent ? (targetObj.grapheme || null) : "andere");
+        if (key) state.errorHotspots[key] = (state.errorHotspots[key] || 0) + 1;
+        state.errorLog.push({
+          word: targetObj.text.replace(/[.,!?;:„“"”()]/g, ""),
+          heard: info.heard || "",
+          unit: info.main ? info.main.text : word.slice(info.start, info.end),
+          where: info.silent ? "nichts gehört" : (info.where === "ganz" ? "ganzes Wort" : info.where),
+          key: key || ""
+        });
         updateTeacherStats();
       }
+      const info = state.errorInfo;
 
       document.getElementById("reading-feedback-bar").classList.add("help-active");
       const auto = !useManualEval();
       if (auto) document.getElementById("btn-repeat-word").classList.remove("hidden");
       const nextStep = () => {
-        if (auto && state.isReading && state.helpStep > 0 && state.helpStep < 3) {
+        if (auto && state.isReading && !isPaused() && state.helpStep > 0 && state.helpStep < 3) {
           state.fourSecTimer = setTimeout(() => triggerGraduatedHelp(), 4500);
         }
       };
 
+      const place = { Anfang: "den Anfang", Mitte: "die Mitte", Ende: "das Ende" }[info.where];
+
       if (state.helpStep === 1) {
-        const unitHint = targetObj.grapheme
-          ? `Schau genau hin, ‹${displayGrapheme(targetObj.grapheme)}› gehört zusammen. Versuch das Wort noch einmal.`
-          : `Schau dir den Anfang von dem Wort genau an und lies es Laut für Laut.`;
-        setFeedback(unitHint, true);
-        trainerSpeak(unitHint, null, nextStep);
+        renderWord(idx, [{ start: info.start, end: info.end, cls: "err-mark" }]);
+        let hint;
+        const tok = info.main ? soundToken(info.units, info.main.k) : null;
+        const isStSp = info.main && (info.main.text === "st" || info.main.text === "sp") && info.main.k === 0;
+        if (info.where === "ganz") {
+          hint = "Lies das Wort noch einmal ganz langsam, Laut für Laut.";
+        } else if (isStSp) {
+          const ipa = info.main.text === "st" ? "ʃt" : "ʃp";
+          const sayAs = info.main.text === "st" ? "scht" : "schp";
+          hint = `Schau dir den Anfang vom Wort an: ‹${info.main.text}› am Wortanfang sprichst du wie [[${ipa}|${sayAs}]].`;
+        } else if (tok && place) {
+          hint = `Schau dir ${place} vom Wort an: ${tok} gehört zusammen.`;
+        } else if (tok) {
+          hint = `Schau genau hin: ${tok} gehört zusammen. Versuch das Wort noch einmal.`;
+        } else if (place) {
+          hint = `Schau dir ${place} vom Wort genau an.`;
+        } else {
+          hint = "Schau dir das Wort genau an und lies es Laut für Laut.";
+        }
+        setFeedback(hint, true);
+        trainerSpeak(hint, null, nextStep);
       } else if (state.helpStep === 2) {
-        const syl = getFirstSyllable(targetObj.clean);
-        const sylMsg = `Wir teilen das Wort. Sprich mir die erste Silbe nach: ${syl}.`;
+        const syls = syllables(word);
+        const center = (info.start + info.end) / 2;
+        const syl = syls.find(s => center >= s.start && center < s.end) || syls[0];
+        const sylText = word.slice(syl.start, syl.end);
+        renderWord(idx, [
+          { start: syl.start, end: syl.end, cls: "syl-mark" },
+          { start: info.start, end: info.end, cls: "err-mark" }
+        ]);
+        const sylMsg = syls.length > 1
+          ? `Wir teilen das Wort. Sprich mir diese Silbe nach: ${sylText}.`
+          : `Sprich mir nach: ${sylText}.`;
         setFeedback(sylMsg, true);
         trainerSpeak(sylMsg, null, nextStep);
       } else {
         state.helpStep = 3;
         state.waitingForRepeat = true;
-        const fullMsg = `Das ist ein schwieriges Wort, wir schaffen das zusammen. Es heißt: ${targetObj.clean}. Sprich es mir nach.`;
+        renderWord(idx, [{ start: info.start, end: info.end, cls: "err-mark" }]);
+        const fullMsg = `Das ist ein schwieriges Wort, wir schaffen das zusammen. Es heißt: ${speakableWord(targetObj)}. Sprich es mir nach.`;
         setFeedback(fullMsg, true);
         trainerSpeak(fullMsg);
       }
@@ -2603,7 +3966,7 @@
 
     function setFeedback(text, isHelp = false) {
       const bar = document.getElementById("reading-feedback-bar");
-      document.getElementById("reading-feedback-text").textContent = text;
+      document.getElementById("reading-feedback-text").textContent = soundDisplay(text);
       if (!isHelp) bar.classList.remove("help-active");
     }
 
@@ -2653,6 +4016,7 @@
           helped: ps.helped,
           adult: ps.adult,
           errors: ps.errors,
+          errorDetails: state.errorLog.slice(state.passErrorStart || 0),
           seconds: Math.round((Date.now() - state.passStartTime) / 1000)
         });
       }
@@ -2697,6 +4061,16 @@
       }
       if (ps.selfCorrections > 0) {
         observed += ` ${ps.selfCorrections}-mal hast du dich selbst verbessert. Das machen gute Leser so!`;
+      }
+      // Auf die tatsächlichen Fehlerstellen des Kindes eingehen
+      const passErrors = state.errorLog.slice(state.passErrorStart || 0).filter(e => e.unit && e.where !== "nichts gehört");
+      if (passErrors.length) {
+        const byUnit = {};
+        passErrors.forEach(e => { (byUnit[e.unit] = byUnit[e.unit] || []).push(e); });
+        const [unit, list] = Object.entries(byUnit).sort((a, b) => b[1].length - a[1].length)[0];
+        const ex = list[0];
+        const atStart = (unit === "st" || unit === "sp") ? " am Wortanfang" : "";
+        observed += ` Achte noch auf ‹${unit}›${atStart}, zum Beispiel in „${ex.word}“.`;
       }
 
       if (state.currentPass < 4) {
@@ -2776,9 +4150,24 @@
       };
     }
 
+    // Schwerpunkt aus dieser Sitzung und den früheren Sitzungen des Kindes
+    function combinedHotspots() {
+      const total = emptyHotspots();
+      Object.entries(state.errorHotspots).forEach(([k, v]) => { total[k] = (total[k] || 0) + v; });
+      const child = currentChild();
+      if (child) {
+        store.sessions.filter(s => s.childId === child.id && s.id !== state.sessionId).forEach(s => {
+          Object.entries(s.hotspots || {}).forEach(([k, v]) => { total[k] = (total[k] || 0) + v; });
+        });
+      }
+      return total;
+    }
+
     function topHotspot() {
-      const sorted = Object.entries(state.errorHotspots).sort((a, b) => b[1] - a[1]);
-      return sorted[0][1] > 0 ? sorted[0][0] : null;
+      const sorted = Object.entries(combinedHotspots())
+        .filter(([k]) => ["sch", "ch", "qu", "st_sp"].includes(k)) // Schwerpunkte, zu denen es Texte gibt
+        .sort((a, b) => b[1] - a[1]);
+      return sorted.length && sorted[0][1] > 0 ? sorted[0][0] : null;
     }
 
     document.getElementById("btn-next-pass").addEventListener("click", () => {
@@ -2793,7 +4182,7 @@
     // Nächster Text passend zum Förderschwerpunkt bzw. Fehlerprofil
     document.getElementById("btn-continue-new-text").addEventListener("click", () => {
       const topFocus = state.teacherFocus !== "all" ? state.teacherFocus : topHotspot();
-      const candidates = TEXT_LIBRARY.filter(t => t.id !== state.currentTextObj.id);
+      const candidates = allTexts().filter(t => t.id !== state.currentTextObj.id);
       const nextText = candidates.find(t => t.focus === topFocus) || candidates[Math.floor(Math.random() * candidates.length)];
       loadReadingText(nextText);
     });
@@ -2818,23 +4207,56 @@
      * 11. FRAGEPORTAL (?) FÜR UNBEKANNTE WÖRTER
      *************************************************************************/
 
+    function isPaused() {
+      return pausedForModal || state.userPaused;
+    }
+
+    // Hält Stimme, Mikrofon und Zeitmessung an
+    function haltReading() {
+      clearTimers();
+      stopSpeech();
+      if (micActive) stopMicrophone();
+    }
+
     function pauseReadingForModal() {
       if (!state.isReading) return;
+      const wasPaused = isPaused();
       pausedForModal = true;
-      clearTimers();
-      if ("speechSynthesis" in window) { speakId++; window.speechSynthesis.cancel(); ttsSpeaking = false; }
-      if (micActive) stopMicrophone();
+      if (!wasPaused) haltReading();
     }
 
     function resumeReadingAfterModal() {
       if (!pausedForModal) return;
       pausedForModal = false;
-      if (!state.isReading) return;
+      if (!state.isReading || state.userPaused) return;
       setTimeout(() => {
-        if (!state.isReading) return;
-        applyReadingMode();
+        if (state.isReading && !isPaused()) applyReadingMode();
       }, 0);
     }
+
+    // Pause/Weiter-Taste beim Lesen
+    function setUserPause(on) {
+      if (!state.isReading) return;
+      const btn = document.getElementById("btn-pause");
+      const surface = document.getElementById("main-reading-surface");
+      if (on && !state.userPaused) {
+        state.userPaused = true;
+        if (!pausedForModal) haltReading();
+        btn.textContent = "Weiter";
+        btn.classList.add("btn-success");
+        surface.classList.add("paused");
+        setFeedback("Pause. Tippe auf „Weiter“, wenn du weiterlesen möchtest.");
+        document.getElementById("trainer-speech-text").textContent = "Kleine Pause. Ich warte auf dich.";
+      } else if (!on && state.userPaused) {
+        state.userPaused = false;
+        btn.textContent = "Pause";
+        btn.classList.remove("btn-success");
+        surface.classList.remove("paused");
+        if (!pausedForModal) applyReadingMode();
+      }
+    }
+
+    document.getElementById("btn-pause").addEventListener("click", () => setUserPause(!state.userPaused));
 
     function openQuestionPortal(preselectedWord = null) {
       pauseReadingForModal();
@@ -2897,6 +4319,7 @@
       document.getElementById("teacher-adult").textContent = String(state.adultConfirmed);
       document.getElementById("teacher-errors").textContent = String(state.errors);
       document.getElementById("teacher-hotspots").textContent = formatHotspots(state.errorHotspots);
+      document.getElementById("teacher-errorlog").innerHTML = formatErrorLog(state.errorLog);
       document.getElementById("teacher-azure-errors").textContent =
         state.azureErrors || state.azureUnsure ? `${state.azureErrors} / ${state.azureUnsure}` : "–";
       const al = state.azureLast;
@@ -2913,9 +4336,17 @@
       return list.length ? list.join(", ") : "Keine Auffälligkeiten";
     }
 
+    function formatErrorLog(log) {
+      if (!log || !log.length) return "–";
+      return log.slice(-12).map(e =>
+        `${escapeHtml(e.word)}${e.heard ? ` (gehört: „${escapeHtml(e.heard)}“)` : ""} – ${escapeHtml(e.where)}${e.unit ? `, ‹${escapeHtml(e.unit)}›` : ""}`
+      ).join("<br>");
+    }
+
     function renderHistory() {
       const box = document.getElementById("teacher-history");
-      const sessions = [...store.sessions].sort((a, b) => (a.date < b.date ? 1 : -1));
+      const filter = document.getElementById("teacher-history-filter").value;
+      const sessions = [...store.sessions].filter(s => !filter || s.childId === filter).sort((a, b) => (a.date < b.date ? 1 : -1));
       if (!sessions.length) {
         box.innerHTML = "<p class='small-note'>Noch keine Sitzungen gespeichert.</p>";
         return;
@@ -2934,7 +4365,7 @@
           <td>${s.selfCorrections || 0} / ${s.helpedCorrections || 0} / ${s.adultConfirmed || 0}</td>
           <td>${s.errors || 0}</td>
           <td>${s.azureErrors || s.azureUnsure ? (s.azureErrors || 0) + " / " + (s.azureUnsure || 0) : "–"}</td>
-          <td>${escapeHtml(formatHotspots(s.hotspots))}</td>
+          <td>${escapeHtml(formatHotspots(s.hotspots))}${s.errorLog && s.errorLog.length ? `<details><summary>Fehlerstellen</summary>${formatErrorLog(s.errorLog)}</details>` : ""}</td>
         </tr>`;
       }).join("");
       box.innerHTML = `<table class="history-table">
@@ -2948,10 +4379,10 @@
       const header = ["Datum", "Kind", "Text", "Durchgang", "Modus", "Bewertung", "bewertete Wörter", "ohne Hilfe richtig",
         "Selbstkorrekturen", "nach Hilfe richtig", "von Erwachsenen bestätigt", "Hilfeleiter", "Sekunden",
         "Tempo (Wörter/Min)", "Genauigkeit Aufwärm-Check (%)", "Schwerpunkte",
-        "Azure Genauigkeit", "Azure Flüssigkeit", "Azure Vollständigkeit", "Azure geprüft", "Azure Befunde"];
+        "Azure Genauigkeit", "Azure Flüssigkeit", "Azure Vollständigkeit", "Azure geprüft", "Azure Befunde", "Fehlerstellen"];
       const lines = [header];
       store.sessions.forEach(s => {
-        const base = [new Date(s.date).toLocaleString("de-DE"), s.nickname || ""];
+        const base = [new Date(s.date).toLocaleString("de-DE"), (store.children.find(c => c.id === s.childId) || {}).nickname || s.nickname || ""];
         const tail = [s.wpm ?? "", s.calAccuracy ?? "", formatHotspots(s.hotspots)];
         const passRows = [];
         (s.texts || []).forEach(t => (t.passes || []).forEach(p => {
@@ -2959,7 +4390,8 @@
             p.helped, p.adult, p.errors, p.seconds, ...tail,
             p.azure ? p.azure.acc ?? "" : "", p.azure ? p.azure.flu ?? "" : "", p.azure ? p.azure.comp ?? "" : "",
             p.azure ? (p.azure.confirmed ? "ja" : "nein") : "",
-            p.azure ? p.azure.detail.map(d => `${d.w}: ${d.type}${d.acc != null ? " (" + d.acc + ")" : ""}`).join(", ") : ""]);
+            p.azure ? p.azure.detail.map(d => `${d.w}: ${d.type}${d.acc != null ? " (" + d.acc + ")" : ""}`).join(", ") : "",
+            (p.errorDetails || []).map(e => `${e.word}${e.heard ? " (gehört: " + e.heard + ")" : ""} – ${e.where}${e.unit ? ", " + e.unit : ""}`).join("; ")]);
         }));
         if (!passRows.length) passRows.push([...base, "", "", "", "", "", "", "", "", "", "", "", ...tail]);
         lines.push(...passRows);
@@ -3009,6 +4441,10 @@
       document.getElementById("teacher-eval-select").value = state.evalMode;
       updateEvalOptions();
       document.getElementById("teacher-headphones").checked = state.headphones;
+      document.getElementById("teacher-voice").value = state.voiceEngine === "device" ? "device" : state.azureVoice;
+      renderHistoryFilter();
+      renderChildrenAdmin();
+      renderCustomTexts();
       updateTeacherStats();
       renderHistory();
     }
@@ -3045,6 +4481,20 @@
       if (!key) { msg.textContent = "Bitte zuerst einen Schlüssel eintragen."; return; }
       msg.textContent = "Teste...";
       msg.textContent = await testAzureConnection(key, region);
+    });
+
+    document.getElementById("btn-voice-test").addEventListener("click", () => {
+      const v = document.getElementById("teacher-voice").value;
+      const keyField = document.getElementById("teacher-azure-key").value.trim();
+      const prev = { e: state.voiceEngine, v: state.azureVoice, k: state.azureKey, r: state.azureRegion };
+      state.voiceEngine = v === "device" ? "device" : "azure";
+      if (v !== "device") state.azureVoice = v;
+      state.azureKey = keyField;
+      state.azureRegion = (document.getElementById("teacher-azure-region").value.trim() || "westeurope").toLowerCase();
+      ttsBroken = false;
+      trainerSpeak("Hallo! Ich bin dein Lesetrainer. Schau genau hin: ‹sch› gehört zusammen, und ‹ch› wie in ich.", null, () => {
+        Object.assign(state, { voiceEngine: prev.e, azureVoice: prev.v, azureKey: prev.k, azureRegion: prev.r });
+      });
     });
 
     function submitPin() {
@@ -3094,6 +4544,11 @@
       const u = Math.min(100, Math.max(f, Number(document.getElementById("teacher-az-unsure").value) || 70));
       state.azFail = f;
       state.azUnsure = u;
+      const v = document.getElementById("teacher-voice").value;
+      if (v === "device") state.voiceEngine = "device";
+      else { state.voiceEngine = "azure"; state.azureVoice = v; }
+      ttsBroken = false;
+      ttsCache.clear();
       saveSettings();
       if (azureActive()) loadAzure();
       document.getElementById("engine-note").classList.add("hidden");
@@ -3112,17 +4567,19 @@
     });
 
     document.getElementById("btn-delete-data").addEventListener("click", () => {
-      if (!confirm("Wirklich alle gespeicherten Sitzungen auf diesem Gerät löschen? Die PIN und die Einstellungen bleiben erhalten.")) return;
+      if (!confirm("Wirklich alle gespeicherten Sitzungen auf diesem Gerät löschen? Kinderkonten, eigene Texte, PIN und Einstellungen bleiben erhalten.")) return;
       store.sessions = [];
       saveStore();
       if (state.sessionId) persistSession(); // aktuelle Sitzung neu anlegen
       renderHistory();
+      renderChildrenAdmin();
     });
 
     /*************************************************************************
      * 13. START
      *************************************************************************/
     renderAvatars();
+    renderProfiles();
     if (!recognitionAvailable && !azureActive()) {
       document.getElementById("mic-warning").classList.remove("hidden");
     }
