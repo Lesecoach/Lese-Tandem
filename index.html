@@ -656,6 +656,34 @@
     .row-actions .btn-ghost { padding: 4px 8px; font-size: 12px; margin: 2px 0; }
     .custom-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border-light); }
     textarea { width: 100%; font: inherit; padding: 10px; border-radius: 10px; border: 1.5px solid var(--border-light); }
+    .stars { display: inline-flex; gap: 6px; align-items: center; }
+    .stars svg { display: block; }
+    .stars-big svg { width: 54px; height: 54px; }
+    .stars-big .star-on { animation: starpop 0.5s ease both; }
+    .stars-big .star-on:nth-child(2) { animation-delay: 0.25s; }
+    .stars-big .star-on:nth-child(3) { animation-delay: 0.5s; }
+    .stars-big .star-on:nth-child(4) { animation-delay: 0.75s; }
+    @keyframes starpop { 0% { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); } }
+    .tsum-head { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+    .tsum-avatar { width: 120px; height: 120px; border-radius: 50%; background: var(--bg-soft); border: 4px solid var(--primary); display: flex; align-items: center; justify-content: center; flex: none; }
+    .tsum-avatar svg { width: 96px; height: 96px; }
+    .tsum-bubble { flex: 1; min-width: 240px; background: #fffbeb; border: 2px solid #fde68a; border-radius: 18px; padding: 16px 20px; }
+    .tsum-bubble h2 { margin-bottom: 8px; }
+    .tsum-stars-label { margin: 6px 0 0; font-weight: 700; color: var(--text-muted); }
+    .tsum-list { margin: 18px 0 8px; padding-left: 22px; font-size: 17px; }
+    .tsum-list li { margin: 6px 0; }
+    .tsum-question { font-size: 19px; font-weight: 700; margin: 16px 0; }
+    .tsum-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .topic-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .recommend-box { background: #fffbeb; border: 2px solid #fde68a; border-radius: 14px; padding: 14px 18px; margin: 10px 0 16px; cursor: pointer; display: flex; gap: 14px; align-items: center; }
+    .recommend-box .rec-avatar svg { width: 56px; height: 56px; }
+    .recommend-box strong { color: var(--primary); }
+    .lp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 12px 0 18px; }
+    .lp-tile { background: var(--bg-soft); border-radius: 14px; padding: 14px; text-align: center; }
+    .lp-tile b { display: block; font-size: 28px; color: var(--primary); }
+    .lp-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--border-light); flex-wrap: wrap; }
+    .lp-row small { color: var(--text-muted); display: block; font-weight: 400; }
+    .lp-row .stars svg { width: 26px; height: 26px; }
     #teacher-pin-error { color: #b91c1c; font-weight: 700; }
   </style>
 </head>
@@ -749,6 +777,7 @@
       <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:14px;">
         <button class="btn btn-success" id="btn-hello-cal" type="button">Aufwärm-Check starten</button>
         <button class="btn" id="btn-hello-topics" type="button">Gleich ein Thema aussuchen</button>
+        <button class="btn btn-secondary" id="btn-hello-pass" type="button">Mein Lesepass</button>
       </div>
     </section>
 
@@ -778,7 +807,11 @@
 
     <!-- SCHRITT 3: THEMENAUSWAHL MIT SUCHFENSTER -->
     <section class="card hidden" id="screen-topics">
-      <h2 id="topic-heading">Wähle dein Lesethema</h2>
+      <div class="topic-top">
+        <h2 id="topic-heading">Wähle dein Lesethema</h2>
+        <button class="btn-ghost" id="btn-topics-pass" type="button">Mein Lesepass</button>
+      </div>
+      <div class="recommend-box hidden" id="recommend-box"></div>
 
       <div class="input-group">
         <label for="input-topic-search">Suchfenster für Themen und Unterkategorien:</label>
@@ -851,8 +884,37 @@
         <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px;">
           <button class="btn" id="btn-next-pass" type="button">Nächsten Durchgang starten</button>
           <button class="btn btn-success hidden" id="btn-continue-new-text" type="button">Weiterlesen</button>
-          <button class="btn btn-secondary hidden" id="btn-finish-today" type="button">Fertig für heute</button>
+          <button class="btn btn-secondary hidden" id="btn-finish-today" type="button">Für heute aufhören</button>
         </div>
+      </div>
+    </section>
+
+    <!-- ZUSAMMENFASSUNG EINES TRAININGS (AVATAR MIT STERNEN) -->
+    <section class="card hidden" id="screen-summary">
+      <div class="tsum-head">
+        <div class="tsum-avatar" id="tsum-avatar"></div>
+        <div class="tsum-bubble">
+          <h2 id="tsum-title">Training geschafft!</h2>
+          <div class="stars stars-big" id="tsum-stars" aria-hidden="true"></div>
+          <p class="tsum-stars-label" id="tsum-stars-label"></p>
+        </div>
+      </div>
+      <ul class="tsum-list" id="tsum-list"></ul>
+      <p class="tsum-question" id="tsum-question"></p>
+      <div class="tsum-actions">
+        <button class="btn btn-success" id="btn-tsum-more" type="button">Ja, noch ein Training!</button>
+        <button class="btn" id="btn-tsum-stop" type="button">Für heute reicht es</button>
+        <button class="btn btn-secondary" id="btn-tsum-pass" type="button">Meinen Lesepass ansehen</button>
+      </div>
+    </section>
+
+    <!-- MEIN LESEPASS -->
+    <section class="card hidden" id="screen-lesepass">
+      <h2 id="lp-title">Mein Lesepass</h2>
+      <div id="lp-content"></div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:16px;">
+        <button class="btn btn-secondary" id="btn-lp-back" type="button">Zurück</button>
+        <button class="btn btn-success" id="btn-lp-train" type="button">Neues Training</button>
       </div>
     </section>
 
@@ -860,7 +922,11 @@
     <section class="card hidden" id="screen-goodbye">
       <h2>Starkes Training heute!</h2>
       <p id="goodbye-text"></p>
-      <button class="btn" id="btn-restart-session" type="button">Neues Training starten</button>
+      <div id="goodbye-lesepass"></div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:16px;">
+        <button class="btn btn-secondary" id="btn-restart-session" type="button">Doch noch ein Training</button>
+        <button class="btn" id="btn-goodbye-logout" type="button">Abmelden</button>
+      </div>
     </section>
   </main>
 
@@ -3100,7 +3166,7 @@
     }
 
     function showScreen(screenId) {
-      ["screen-welcome", "screen-newchild", "screen-hello", "screen-calibration", "screen-topics", "screen-reading", "screen-goodbye"]
+      ["screen-welcome", "screen-newchild", "screen-hello", "screen-calibration", "screen-topics", "screen-reading", "screen-summary", "screen-lesepass", "screen-goodbye"]
         .forEach(id => document.getElementById(id).classList.add("hidden"));
       document.getElementById(screenId).classList.remove("hidden");
     }
@@ -3381,6 +3447,11 @@
 
     function loadReadingText(textObj) {
       clearTimers();
+      state.training = {
+        errorLogStart: state.errorLog.length, selfStart: state.selfCorrections, errorsStart: state.errors,
+        helpedStart: state.helpedCorrections + state.adultConfirmed
+      };
+      document.getElementById("recommend-box").classList.add("hidden");
       state.currentTextObj = textObj;
       state.currentPass = 1;
       state.currentWordIdx = 0;
@@ -4084,9 +4155,12 @@
         btnNextPass.classList.remove("hidden");
         btnNextPass.textContent = `Durchgang ${state.currentPass + 1} starten`;
         btnContinue.classList.add("hidden");
-        btnFinish.classList.add("hidden");
+        btnFinish.classList.remove("hidden");
         trainerSpeak(praise);
       } else {
+        summaryCard.classList.add("hidden");
+        showTrainingSummary(4);
+        return;
         summaryTitle.textContent = "Alle 4 Durchgänge im Lesepass geschafft!";
         const hotspot = topHotspot();
         const nextGoal = hotspot
@@ -4179,29 +4253,194 @@
       trainerSpeak(`Auf geht es zu Durchgang ${state.currentPass}! Klicke oben auf „${startLabel()}“.`);
     });
 
-    // Nächster Text passend zum Förderschwerpunkt bzw. Fehlerprofil
-    document.getElementById("btn-continue-new-text").addEventListener("click", () => {
-      const topFocus = state.teacherFocus !== "all" ? state.teacherFocus : topHotspot();
-      const candidates = allTexts().filter(t => t.id !== state.currentTextObj.id);
-      const nextText = candidates.find(t => t.focus === topFocus) || candidates[Math.floor(Math.random() * candidates.length)];
-      loadReadingText(nextText);
+    /*************************************************************************
+     * 10b. ZUSAMMENFASSUNG MIT STERNEN, LESEPASS & NÄCHSTES TRAINING
+     *************************************************************************/
+    function starSvg(on) {
+      return `<svg class="${on ? "star-on" : "star-off"}" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">` +
+        `<path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.4l-5.9 3.3 1.2-6.6-4.8-4.6 6.6-.9z" ` +
+        `fill="${on ? "#facc15" : "#ffffff"}" stroke="${on ? "#ca8a04" : "#cbd5e1"}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+    }
+
+    function starsHtml(n) {
+      let s = "";
+      for (let i = 0; i < 4; i++) s += starSvg(i < n);
+      return s;
+    }
+
+    // Lesepass eines Kindes: je Text die meisten geschafften Durchgänge (= Sterne)
+    function lesepassData(childId) {
+      const byText = {};
+      store.sessions.filter(s => s.childId === childId).forEach(s => {
+        (s.texts || []).forEach(t => {
+          const n = Math.min(4, (t.passes || []).length);
+          if (n === 0) return;
+          const e = byText[t.id] || (byText[t.id] = { id: t.id, title: t.title, stars: 0, times: 0, last: s.date });
+          e.stars = Math.max(e.stars, n);
+          if (n >= 4) e.times++;
+          if (s.date > e.last) e.last = s.date;
+        });
+      });
+      const list = Object.values(byText).sort((a, b) => (a.last < b.last ? 1 : -1));
+      list.forEach(e => {
+        const t = allTexts().find(x => x.id === e.id);
+        e.category = t ? t.category : "";
+      });
+      return list;
+    }
+
+    function renderLesepassInto(el, child) {
+      if (!child) { el.innerHTML = ""; return; }
+      const list = lesepassData(child.id);
+      const sum = childSummary(child);
+      const allStars = list.reduce((n, e) => n + e.stars, 0);
+      const full = list.filter(e => e.stars >= 4).length;
+      el.innerHTML =
+        `<div class="lp-tiles">
+          <div class="lp-tile"><b>${full}</b>Texte mit 4 Sternen</div>
+          <div class="lp-tile"><b>${allStars}</b>Sterne gesammelt</div>
+          <div class="lp-tile"><b>${sum.sessions}</b>${sum.sessions === 1 ? "Training" : "Trainings"}</div>
+          <div class="lp-tile"><b>${sum.selfCorr}</b>Mal selbst verbessert</div>
+        </div>` +
+        (list.length
+          ? list.map(e => `<div class="lp-row"><span><b>${escapeHtml(e.title)}</b>
+                <small>${escapeHtml(e.category)} · ${new Date(e.last).toLocaleDateString("de-DE")}${e.stars < 4 ? ` · noch ${4 - e.stars} ${4 - e.stars === 1 ? "Stern" : "Sterne"} bis voll` : (e.times > 1 ? ` · ${e.times}-mal ganz gelesen` : "")}</small></span>
+                <span class="stars">${starsHtml(e.stars)}</span></div>`).join("")
+          : "<p class='small-note'>Noch keine Texte im Lesepass. Nach jedem Durchgang bekommst du einen Stern.</p>");
+    }
+
+    let lesepassReturnScreen = "screen-hello";
+
+    function openLesepass(returnTo) {
+      const child = currentChild();
+      if (!child) return;
+      lesepassReturnScreen = returnTo;
+      document.getElementById("lp-title").textContent = `Mein Lesepass – ${child.nickname}`;
+      renderLesepassInto(document.getElementById("lp-content"), child);
+      showScreen("screen-lesepass");
+      const list = lesepassData(child.id);
+      const allStars = list.reduce((n, e) => n + e.stars, 0);
+      trainerSpeak(allStars
+        ? `Schau mal, ${child.nickname}! Du hast schon ${allStars} ${allStars === 1 ? "Stern" : "Sterne"} in deinem Lesepass gesammelt.`
+        : `Dein Lesepass ist noch leer. Nach jedem Durchgang bekommst du einen Stern.`);
+    }
+
+    // Textvorschlag für das nächste Training: noch nicht voller Lesepass, passend zum Schwerpunkt
+    function recommendText() {
+      const child = currentChild();
+      const done = {};
+      if (child) lesepassData(child.id).forEach(e => { done[e.id] = e.stars; });
+      const focus = state.teacherFocus !== "all" ? state.teacherFocus : topHotspot();
+      const curId = state.currentTextObj ? state.currentTextObj.id : null;
+      const open = allTexts().filter(t => t.id !== curId && (done[t.id] || 0) < 4);
+      const pool = open.length ? open : allTexts().filter(t => t.id !== curId);
+      const withFocus = focus ? pool.filter(t => t.focus === focus) : [];
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+      return { text: pick(withFocus.length ? withFocus : pool), focus: withFocus.length ? focus : null };
+    }
+
+    function showRecommendation() {
+      const box = document.getElementById("recommend-box");
+      const rec = recommendText();
+      if (!rec.text) { box.classList.add("hidden"); return null; }
+      const why = rec.focus ? ` Da übst du ‹${displayGrapheme(rec.focus)}›.` : "";
+      box.innerHTML = `<div class="rec-avatar">${AVATAR_SVGS[state.avatarKey].svg}</div>
+        <div>Tipp von ${escapeHtml(AVATAR_SVGS[state.avatarKey].name)}: <strong>„${escapeHtml(rec.text.title)}“</strong>
+        <small>(${escapeHtml(rec.text.category)})</small>.${escapeHtml(why)} Tippe hier, um ihn zu lesen.</div>`;
+      box.onclick = () => loadReadingText(rec.text);
+      box.classList.remove("hidden");
+      return rec;
+    }
+
+    function goToTopicsForNextTraining() {
+      state.selectedCategory = null;
+      document.getElementById("input-topic-search").value = "";
+      renderCategories();
+      const rec = showRecommendation();
+      showScreen("screen-topics");
+      const tip = rec && rec.text ? ` Mein Tipp: „${rec.text.title}“.` : "";
+      trainerSpeak(`Super, auf zum nächsten Training! Such dir einen neuen Text aus.${tip}`);
+    }
+
+    /**
+     * Abschluss eines Trainings (ein Text): Der Avatar fasst zusammen,
+     * füllt je geschafftem Durchgang einen Stern und fragt, ob es weitergeht.
+     */
+    function showTrainingSummary(passesDone) {
+      const tr = state.training || { errorLogStart: 0, selfStart: 0, errorsStart: 0, helpedStart: 0 };
+      const title = state.currentTextObj ? state.currentTextObj.title : "";
+      const self = state.selfCorrections - tr.selfStart;
+      const errors = state.errors - tr.errorsStart;
+      const errLog = state.errorLog.slice(tr.errorLogStart).filter(e => e.unit && e.where !== "nichts gehört");
+      const name = state.nickname;
+
+      document.getElementById("tsum-avatar").innerHTML = AVATAR_SVGS[state.avatarKey].svg;
+      document.getElementById("tsum-title").textContent = passesDone >= 4 ? `Super, ${name}! Training geschafft!` : `Gut gemacht, ${name}!`;
+      document.getElementById("tsum-stars").innerHTML = starsHtml(passesDone);
+      document.getElementById("tsum-stars-label").textContent =
+        `${passesDone} von 4 Sternen für „${title}“`;
+
+      const points = [];
+      points.push(passesDone >= 4
+        ? "Du hast den Text viermal gelesen und deinen Lesepass für diesen Text ganz gefüllt."
+        : `Du hast den Text ${passesDone === 1 ? "einmal" : passesDone + "-mal"} gelesen.`);
+      if (errors === 0 && state.soloWords > 0) points.push("Beim Allein-Lesen hast du alle Wörter ohne Hilfe geschafft.");
+      else if (errors > 0) points.push(`Bei ${errors} ${errors === 1 ? "Wort" : "Wörtern"} hat dir meine Hilfe weitergeholfen.`);
+      if (self > 0) points.push(`Du hast dich ${self}-mal selbst verbessert. Das machen gute Leser so!`);
+      if (errLog.length) {
+        const byUnit = {};
+        errLog.forEach(e => { (byUnit[e.unit] = byUnit[e.unit] || []).push(e); });
+        const [unit, list] = Object.entries(byUnit).sort((a, b) => b[1].length - a[1].length)[0];
+        const atStart = (unit === "st" || unit === "sp") ? " am Wortanfang" : "";
+        points.push(`Darauf achten wir beim nächsten Mal: ‹${unit}›${atStart}, zum Beispiel in „${list[0].word}“.`);
+      }
+      if (passesDone < 4) points.push("Wenn du den Text noch einmal ganz liest, kannst du alle 4 Sterne sammeln.");
+      document.getElementById("tsum-list").innerHTML = points.map(p => `<li>${escapeHtml(soundDisplay(p))}</li>`).join("");
+
+      const minutes = Math.floor(state.sessionSeconds / 60);
+      const question = minutes >= state.sessionLimitMin
+        ? `Wir trainieren heute schon ${minutes} Minuten. Möchtest du noch ein Training machen, oder reicht es für heute?`
+        : "Möchtest du noch ein Training machen, oder reicht es für heute?";
+      document.getElementById("tsum-question").textContent = question;
+
+      persistSession();
+      showScreen("screen-summary");
+      const starWord = passesDone === 1 ? "einen Stern" : `${passesDone} Sterne`;
+      trainerSpeak(`${document.getElementById("tsum-title").textContent} Du bekommst ${starWord}. ${points.join(" ")} ${question}`);
+    }
+
+    // Für heute aufhören (nach Durchgang 1 bis 3): Zusammenfassung mit den bisherigen Sternen
+    document.getElementById("btn-finish-today").addEventListener("click", () => {
+      document.getElementById("pass-summary-card").classList.add("hidden");
+      showTrainingSummary(Math.min(4, state.currentPass));
     });
 
-    document.getElementById("btn-finish-today").addEventListener("click", () => {
+    // Alte Taste (automatischer nächster Text) wird nicht mehr gebraucht: Textauswahl mit Tipp
+    document.getElementById("btn-continue-new-text").addEventListener("click", goToTopicsForNextTraining);
+
+    document.getElementById("btn-tsum-more").addEventListener("click", goToTopicsForNextTraining);
+    document.getElementById("btn-tsum-pass").addEventListener("click", () => openLesepass("screen-summary"));
+    document.getElementById("btn-tsum-stop").addEventListener("click", () => {
       persistSession();
-      const corr = state.selfCorrections > 0 ? ` Du hast dich ${state.selfCorrections}-mal selbst verbessert.` : "";
-      const bye = `Tschüss ${state.nickname}! Du hast heute toll trainiert und deinen Lesepass gefüllt.${corr} Bis zum nächsten Mal!`;
+      const child = currentChild();
+      const list = child ? lesepassData(child.id) : [];
+      const allStars = list.reduce((n, e) => n + e.stars, 0);
+      const bye = `Tschüss ${state.nickname}! Du hast heute toll trainiert. In deinem Lesepass sind jetzt ${allStars} ${allStars === 1 ? "Stern" : "Sterne"}. Bis zum nächsten Mal!`;
       document.getElementById("goodbye-text").textContent = bye;
+      renderLesepassInto(document.getElementById("goodbye-lesepass"), child);
       showScreen("screen-goodbye");
       trainerSpeak(bye);
     });
 
-    document.getElementById("btn-restart-session").addEventListener("click", () => {
-      state.selectedCategory = null;
-      renderCategories();
-      showScreen("screen-topics");
-      trainerSpeak(`Willkommen zurück, ${state.nickname}! Welches Thema nehmen wir als Nächstes?`);
+    document.getElementById("btn-restart-session").addEventListener("click", goToTopicsForNextTraining);
+    document.getElementById("btn-goodbye-logout").addEventListener("click", () => logout());
+    document.getElementById("btn-hello-pass").addEventListener("click", () => openLesepass("screen-hello"));
+    document.getElementById("btn-topics-pass").addEventListener("click", () => openLesepass("screen-topics"));
+    document.getElementById("btn-lp-back").addEventListener("click", () => {
+      showScreen(lesepassReturnScreen);
+      document.getElementById("trainer-speech-text").textContent = "Weiter geht's!";
     });
+    document.getElementById("btn-lp-train").addEventListener("click", goToTopicsForNextTraining);
 
     /*************************************************************************
      * 11. FRAGEPORTAL (?) FÜR UNBEKANNTE WÖRTER
