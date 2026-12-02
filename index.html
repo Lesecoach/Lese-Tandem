@@ -627,6 +627,18 @@
     .history-table { font-size: 13px; }
     .history-table th, .history-table td { padding: 6px 8px; vertical-align: top; }
 
+    .azure-box {
+      border: 1.5px solid var(--border-light);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin: 18px 0;
+      background: #f8fafc;
+    }
+    .azure-thresholds span { display: inline-flex; align-items: center; gap: 8px; margin-right: 18px; }
+    .azure-thresholds input { width: 80px; }
+    .azure-review { margin-top: 14px; }
+    .azure-review summary { cursor: pointer; font-weight: 700; color: var(--text-muted); }
+    .review-row { margin: 6px 0; font-size: 15px; }
     #teacher-pin-error { color: #b91c1c; font-weight: 700; }
   </style>
 </head>
@@ -650,6 +662,7 @@
   </header>
 
   <main>
+    <div class="status-banner help-active hidden" id="engine-note"></div>
     <!-- SCHRITT 1: BEGRÜSSUNG & PERSONALISIERUNG -->
     <section class="card" id="screen-welcome">
       <h1>Willkommen beim Tandem-Lesen</h1>
@@ -785,6 +798,13 @@
       <div class="card hidden" id="pass-summary-card" style="margin-top: 20px; background: #f8fafc;">
         <h3 id="summary-title">Auswertung</h3>
         <p id="summary-body"></p>
+        <details class="azure-review hidden" id="azure-review">
+          <summary>Für Erwachsene: Azure-Vorschläge prüfen</summary>
+          <p class="small-note">Haken = zählt als Lesefehler. Ein Akzent ist kein Lesefehler.</p>
+          <div id="azure-review-list"></div>
+          <button class="btn btn-secondary" id="btn-azure-apply" type="button">Auswahl übernehmen</button>
+          <p class="small-note hidden" id="azure-review-done">Übernommen.</p>
+        </details>
         <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px;">
           <button class="btn" id="btn-next-pass" type="button">Nächsten Durchgang starten</button>
           <button class="btn btn-success hidden" id="btn-continue-new-text" type="button">Weiterlesen</button>
@@ -860,6 +880,8 @@
             <tr><th>Nach Hilfe richtig gelesen</th><td id="teacher-helped">0</td></tr>
             <tr><th>Von Erwachsenen bestätigt</th><td id="teacher-adult">0</td></tr>
             <tr><th>Wörter mit Hilfeleiter</th><td id="teacher-errors">0</td></tr>
+            <tr><th>Azure: Lesefehler / unsicher</th><td id="teacher-azure-errors">–</td></tr>
+            <tr><th>Azure: letzter Durchgang</th><td id="teacher-azure-last">–</td></tr>
             <tr><th>Fehlerschwerpunkte (Mehrgrapheme)</th><td id="teacher-hotspots">Keine Auffälligkeiten</td></tr>
             <tr><th>Gesamte Lesezeit</th><td id="teacher-time">0 Minuten</td></tr>
           </tbody>
@@ -892,9 +914,33 @@
         <div class="input-group">
           <label for="teacher-eval-select">Auswertung beim Allein-Lesen:</label>
           <select id="teacher-eval-select">
-            <option value="mic">Mikrofon hört zu (Spracherkennung)</option>
+            <option value="azureconfirm">Azure schlägt vor, Erwachsene bestätigen (empfohlen mit Azure)</option>
+            <option value="azure">Azure-Ausspracheanalyse</option>
+            <option value="mic">Browser-Spracherkennung (ohne Azure)</option>
             <option value="manual">Erwachsene tippen „richtig“ oder „Hilfe“</option>
           </select>
+        </div>
+
+        <div class="azure-box">
+          <h3>Azure AI Speech (Ausspracheanalyse)</h3>
+          <p class="small-note">Gleicher Schlüssel wie bei LeseFuchs. Er wird nur in diesem Browser auf diesem Gerät gespeichert und nicht exportiert.
+            Im Azure-Modus geht die Sprachaufnahme an Microsoft Azure in der gewählten Region.</p>
+          <button class="btn btn-secondary hidden" id="btn-azure-from-lesefuchs" type="button">Schlüssel aus LeseFuchs übernehmen</button>
+          <div class="input-group">
+            <label for="teacher-azure-key">Schlüssel (Key 1 oder 2):</label>
+            <input type="password" id="teacher-azure-key" autocomplete="off" />
+          </div>
+          <div class="input-group">
+            <label for="teacher-azure-region">Region:</label>
+            <input type="text" id="teacher-azure-region" placeholder="westeurope" />
+          </div>
+          <div class="input-group azure-thresholds">
+            <label>Schwellen (0–100): unter der Fehlerschwelle = Lesefehler, bis zur Sicherheitsschwelle = unsicher (keine Fehlerdiagnose)</label>
+            <span>Fehler unter <input type="number" id="teacher-az-fail" min="0" max="100" /></span>
+            <span>sicher ab <input type="number" id="teacher-az-unsure" min="0" max="100" /></span>
+          </div>
+          <button class="btn btn-secondary" id="btn-azure-test" type="button">Verbindung testen</button>
+          <span class="small-note" id="azure-test-msg"></span>
         </div>
 
         <div class="input-group checkbox-row">
@@ -1147,6 +1193,13 @@
       sessionLimitMin: 15,
       evalMode: "mic",
       headphones: false,
+      azureKey: "",
+      azureRegion: "westeurope",
+      azFail: 50,
+      azUnsure: 70,
+      azureErrors: 0,
+      azureUnsure: 0,
+      azureLast: null,
 
       sessionSeconds: 0,
       sessionPromptShown: false,
@@ -1201,6 +1254,10 @@
       if (s.sessionLimitMin) state.sessionLimitMin = Number(s.sessionLimitMin);
       if (s.evalMode) state.evalMode = s.evalMode;
       state.headphones = Boolean(s.headphones);
+      if (s.azureKey) state.azureKey = s.azureKey;
+      if (s.azureRegion) state.azureRegion = s.azureRegion;
+      if (s.azFail) state.azFail = Number(s.azFail);
+      if (s.azUnsure) state.azUnsure = Number(s.azUnsure);
     }
 
     function saveSettings() {
@@ -1208,7 +1265,11 @@
         teacherFocus: state.teacherFocus,
         sessionLimitMin: state.sessionLimitMin,
         evalMode: state.evalMode,
-        headphones: state.headphones
+        headphones: state.headphones,
+        azureKey: state.azureKey,
+        azureRegion: state.azureRegion,
+        azFail: state.azFail,
+        azUnsure: state.azUnsure
       };
       saveStore();
     }
@@ -1243,6 +1304,9 @@
       rec.adultConfirmed = state.adultConfirmed;
       rec.errors = state.errors;
       rec.hotspots = { ...state.errorHotspots };
+      rec.azureErrors = state.azureErrors;
+      rec.azureUnsure = state.azureUnsure;
+      rec.azureLast = state.azureLast;
       rec.minutes = Math.round(state.sessionSeconds / 60);
       saveStore();
     }
@@ -1296,10 +1360,14 @@
       utterance.pitch = pitch;
 
       ttsSpeaking = true;
+      const interval = [Date.now(), Infinity];
+      ttsIntervals.push(interval);
+      if (ttsIntervals.length > 300) ttsIntervals.splice(0, 100);
       let finished = false;
       const done = () => {
         if (finished) return;
         finished = true;
+        interval[1] = Date.now();
         if (myId !== speakId) return; // durch eine neuere Äußerung ersetzt
         ttsSpeaking = false;
         ttsQuietUntil = Date.now() + 1000;
@@ -1417,9 +1485,18 @@
       return true;
     }
 
-    function startMicrophone(indicatorId, handler) {
+    function startMicrophone(indicatorId, handler, reference = null) {
       onSpeechResultHandler = handler;
       micIndicatorId = indicatorId;
+
+      if (azureActive()) {
+        micActive = true;
+        heard.tokens = [];
+        heard.consumed = 0;
+        setMicIndicator("Azure startet...", true);
+        startAzure(reference);
+        return true;
+      }
 
       if (!recognition && !initSpeechRecognition()) {
         setMicIndicator("Mikrofon nicht verfügbar", false);
@@ -1437,9 +1514,18 @@
       return true;
     }
 
+    // Azure-Bewertungen eines Durchgangs (über Pausen hinweg) sammeln
+    let azureCollected = { words: [], scores: [] };
+
     function stopMicrophone() {
       micActive = false;
       onSpeechResultHandler = null;
+      const sess = takeAzureSession();
+      if (sess) {
+        azureCollected.words.push(...sess.words);
+        azureCollected.scores.push(...sess.scores);
+      }
+      stopAzure();
       if (recognition) {
         try { recognition.stop(); } catch (e) {}
       }
@@ -1449,10 +1535,260 @@
     // Antippen der Mikrofon-Anzeige startet die Erkennung neu (z. B. wenn Safari sie pausiert hat)
     ["cal-mic-status", "read-mic-status"].forEach(id => {
       document.getElementById(id).addEventListener("click", () => {
-        if (!micActive || !recognition) return;
+        if (!micActive || !recognition || azureRec) return;
         try { recognition.stop(); } catch (e) {}
       });
     });
+
+    /*************************************************************************
+     * 4b. AZURE AI SPEECH (PRONUNCIATION ASSESSMENT) – wie bei LeseFuchs
+     *
+     * - Live: Der erkannte Text (Zwischenergebnisse) treibt die Markierung und
+     *   die Hilfeleiter an, genau wie die Browser-Erkennung.
+     * - Auswertung: Mit dem Lesetext als Referenz bewertet Azure jedes Wort.
+     *   Am Ende eines bewerteten Durchgangs wird das mit dem Text abgeglichen
+     *   (ausgelassen / anders gelesen / Aussprache unter Fehlerschwelle / unsicher).
+     * Der Schlüssel liegt nur in diesem Browser. Das SDK liegt als speech-sdk.min.js daneben.
+     *************************************************************************/
+    let azureBroken = false;
+    let azureLoading = null;
+    let azureRec = null;
+    let azureSession = null; // { finalTokens, words, scores, startWall, reference }
+    const ttsIntervals = []; // [start, end] in Date.now()-Zeit, um Trainerstimme herauszufiltern
+
+    function azureConfigured() {
+      return Boolean(state.azureKey);
+    }
+
+    function azureActive() {
+      return state.evalMode.startsWith("azure") && azureConfigured() && !azureBroken;
+    }
+
+    function loadAzure() {
+      if (window.SpeechSDK) return Promise.resolve(true);
+      if (azureLoading) return azureLoading;
+      azureLoading = new Promise(res => {
+        const s = document.createElement("script");
+        s.src = "speech-sdk.min.js";
+        s.onload = () => res(Boolean(window.SpeechSDK));
+        s.onerror = () => { azureLoading = null; res(false); };
+        document.head.appendChild(s);
+      });
+      return azureLoading;
+    }
+
+    // Azure fällt aus -> Browser-Erkennung oder Bewertung durch Erwachsene übernimmt
+    function azureFail(msg) {
+      if (azureBroken) return;
+      azureBroken = true;
+      const wasActive = micActive;
+      const handler = onSpeechResultHandler;
+      const ind = micIndicatorId;
+      stopAzure();
+      micActive = false;
+      const note = `Azure nicht verfügbar (${msg}). Ersatz: ${recognitionAvailable ? "Browser-Erkennung" : "Erwachsene bewerten"}.`;
+      showEngineNote(note);
+      if (wasActive && handler) {
+        if (state.isReading) {
+          applyReadingMode();
+        } else if (recognitionAvailable) {
+          startMicrophone(ind, handler);
+        }
+      }
+    }
+
+    function showEngineNote(text) {
+      const el = document.getElementById("engine-note");
+      if (!el) return;
+      el.textContent = text;
+      el.classList.remove("hidden");
+    }
+
+    function azureTokensChanged(hypText) {
+      const hyp = String(hypText || "").split(/\s+/).map(cleanWord).filter(Boolean);
+      azureSession.pendingHyp = hyp.length > 0;
+      heard.tokens = azureSession.finalTokens.concat(hyp);
+      if (heard.consumed > heard.tokens.length) heard.consumed = heard.tokens.length;
+      if (echoGuardActive()) {
+        discardHeardTokens();
+        return;
+      }
+      if (onSpeechResultHandler) onSpeechResultHandler();
+    }
+
+    async function startAzure(reference) {
+      const ok = await loadAzure();
+      const SDK = window.SpeechSDK;
+      if (!micActive) return; // inzwischen gestoppt
+      if (!ok || !SDK) return azureFail("SDK nicht geladen");
+
+      azureSession = { finalTokens: [], words: [], scores: [], startWall: Date.now(), reference };
+      heard.tokens = [];
+      heard.consumed = 0;
+      let rec;
+      try {
+        const cfg = SDK.SpeechConfig.fromSubscription(state.azureKey, state.azureRegion || "westeurope");
+        cfg.speechRecognitionLanguage = "de-DE";
+        cfg.setProperty("Speech_SegmentationSilenceTimeoutMs", "1500");
+        const audio = SDK.AudioConfig.fromDefaultMicrophoneInput();
+        rec = new SDK.SpeechRecognizer(cfg, audio);
+        if (reference) {
+          const pa = new SDK.PronunciationAssessmentConfig(
+            reference,
+            SDK.PronunciationAssessmentGradingSystem.HundredMark,
+            SDK.PronunciationAssessmentGranularity.Phoneme,
+            true
+          );
+          pa.applyTo(rec);
+        }
+      } catch (e) {
+        return azureFail((e && e.message) || "Konfiguration");
+      }
+      azureRec = rec;
+      const session = azureSession;
+
+      rec.sessionStarted = () => { session.startWall = Date.now(); };
+      rec.recognizing = (s, e) => {
+        if (azureRec !== rec) return;
+        azureTokensChanged(e.result && e.result.text);
+      };
+      rec.recognized = (s, e) => {
+        if (azureRec !== rec || !e.result || e.result.reason !== SDK.ResultReason.RecognizedSpeech) return;
+        let j = null;
+        try { j = JSON.parse(e.result.properties.getProperty(SDK.PropertyId.SpeechServiceResponse_JsonResult)); } catch (err) {}
+        const text = (j && j.DisplayText) || e.result.text || "";
+        session.finalTokens = session.finalTokens.concat(text.split(/\s+/).map(cleanWord).filter(Boolean));
+        collectAzureWords(session, j);
+        azureTokensChanged("");
+      };
+      rec.canceled = (s, e) => {
+        if (azureRec !== rec) return;
+        if (e.reason === SDK.CancellationReason.Error) azureFail(String(e.errorDetails || "Fehler").slice(0, 80));
+      };
+      rec.startContinuousRecognitionAsync(
+        () => { if (micActive) setMicIndicator("Ich höre zu... (Azure)", true); },
+        err => azureFail(String(err).slice(0, 80))
+      );
+    }
+
+    // Wortbewertungen eines Segments sammeln; Wörter, die in eine Trainer-Äußerung fallen, verwerfen
+    function collectAzureWords(session, j) {
+      const nb = j && j.NBest && j.NBest[0];
+      if (!nb || !session.reference) return;
+      if (nb.PronunciationAssessment) session.scores.push(nb.PronunciationAssessment);
+      (nb.Words || []).forEach(w => {
+        const p = w.PronunciationAssessment || {};
+        if (p.ErrorType === "Omission") return; // Auslassungen bestimmt der eigene Abgleich
+        const wall = session.startWall + (w.Offset || 0) / 1e4;
+        if (!state.headphones && ttsIntervals.some(([a, b]) => wall >= a - 150 && wall <= b + 600)) return;
+        session.words.push({
+          w: w.Word,
+          n: cleanWord(w.Word || ""),
+          acc: p.AccuracyScore ?? 100,
+          weak: (w.Phonemes || [])
+            .filter(ph => ph.PronunciationAssessment && ph.PronunciationAssessment.AccuracyScore < 60)
+            .map(ph => ph.Phoneme)
+        });
+      });
+    }
+
+    function stopAzure() {
+      const rec = azureRec;
+      azureRec = null;
+      if (!rec) return;
+      const close = () => { try { rec.close(); } catch (e) {} };
+      try { rec.stopContinuousRecognitionAsync(close, close); } catch (e) { close(); }
+    }
+
+    // Am Ende eines Durchgangs auf die letzte Azure-Bewertung warten (kommt nach kurzer Stille)
+    function waitForAzureFinal(cb) {
+      if (!azureRec || !azureSession) { cb(); return; }
+      const started = Date.now();
+      const tick = () => {
+        if (!azureRec || !azureSession || !azureSession.pendingHyp || Date.now() - started > 3000) cb();
+        else setTimeout(tick, 150);
+      };
+      setTimeout(tick, 150);
+    }
+
+    // Gesammelte Azure-Wörter eines Durchgangs übernehmen (vor dem Stoppen aufrufen)
+    function takeAzureSession() {
+      const s = azureSession;
+      azureSession = null;
+      return s;
+    }
+
+    /**
+     * Azure-Ergebnis mit dem Text abgleichen (wie evaluateAzure in LeseFuchs).
+     * Fehler: ausgelassen, anders gelesen, Genauigkeit unter Fehlerschwelle.
+     * Zwischen Fehler- und Sicherheitsschwelle: unsicher (keine Fehlerdiagnose, z. B. Akzent).
+     */
+    function evaluateAzurePass(session) {
+      if (!session || !session.words.length) return null;
+      const target = state.words.map(w => w.clean);
+      const hw = session.words;
+      const n = target.length, m = hw.length;
+      const cost = (i, j) => (wordsMatch(hw[j].n, target[i]) ? 0 : 1);
+      const D = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i === 0 ? j : (j === 0 ? i : 0))));
+      for (let i = 1; i <= n; i++) {
+        for (let j = 1; j <= m; j++) {
+          D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + cost(i - 1, j - 1));
+        }
+      }
+      const detail = [];
+      let i = n, j = m;
+      while (i > 0 || j > 0) {
+        if (i > 0 && j > 0 && D[i][j] === D[i - 1][j - 1] + cost(i - 1, j - 1)) {
+          const k = i - 1, w = hw[j - 1];
+          if (cost(k, j - 1)) detail.push({ k, w: state.words[k].clean, type: "anders gelesen", heard: w.w, acc: Math.round(w.acc) });
+          else if (w.acc < state.azFail) detail.push({ k, w: state.words[k].clean, type: "Aussprache", acc: Math.round(w.acc), weak: w.weak });
+          else if (w.acc < state.azUnsure) detail.push({ k, w: state.words[k].clean, type: "unsicher", acc: Math.round(w.acc), weak: w.weak });
+          i--; j--;
+        } else if (i > 0 && D[i][j] === D[i - 1][j] + 1) {
+          // Kurze Wörter überhört die Erkennung oft -> nur längere als "ausgelassen" werten
+          if (state.words[i - 1].clean.length >= 4) detail.push({ k: i - 1, w: state.words[i - 1].clean, type: "ausgelassen" });
+          i--;
+        } else {
+          j--;
+        }
+      }
+      detail.reverse();
+      const avg = key => {
+        const vals = session.scores.map(s => s[key]).filter(v => typeof v === "number");
+        return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+      };
+      return {
+        acc: avg("AccuracyScore"),
+        flu: avg("FluencyScore"),
+        comp: avg("CompletenessScore"),
+        detail,
+        errors: detail.filter(d => d.type !== "unsicher"),
+        unsure: detail.filter(d => d.type === "unsicher")
+      };
+    }
+
+    // Schlüssel aus LeseFuchs übernehmen (gleiche Adresse lesecoach.github.io -> gleicher Browser-Speicher)
+    function findLeseFuchsKey() {
+      try {
+        const d = JSON.parse(localStorage.getItem("lesefuchs.v1"));
+        if (d && d.settings && d.settings.azureKey) return { key: d.settings.azureKey, region: d.settings.azureRegion || "westeurope" };
+      } catch (e) {}
+      return null;
+    }
+
+    async function testAzureConnection(key, region) {
+      const sdk = await loadAzure();
+      try {
+        const r = await fetch(`https://${region}.api.cognitive.microsoft.com/sts/v1.0/issueToken`, {
+          method: "POST",
+          headers: { "Ocp-Apim-Subscription-Key": key }
+        });
+        if (r.ok) return sdk ? "✓ Verbindung klappt." : "Schlüssel ok, aber das Azure-SDK konnte nicht geladen werden.";
+        return r.status === 401 ? "✗ Schlüssel oder Region passt nicht (401)." : "✗ Fehler " + r.status;
+      } catch (e) {
+        return "✗ Keine Verbindung (Internet?).";
+      }
+    }
 
     /*************************************************************************
      * 5. HILFSFUNKTIONEN: WORTVERGLEICH
@@ -1822,7 +2158,7 @@
      * Durchgang 1–2 starten im Tandem, 3–4 im Allein-Lesen.
      *************************************************************************/
     function useManualEval() {
-      return state.evalMode === "manual" || !recognitionAvailable;
+      return state.evalMode === "manual" || (!azureActive() && !recognitionAvailable);
     }
 
     // Wird das Kind gerade bewertet?
@@ -1947,6 +2283,8 @@
       state.waitingForRepeat = false;
       state.wrongAttempt = false;
       state.passStartTime = Date.now();
+      azureCollected = { words: [], scores: [] };
+      state.azureReference = state.currentTextObj.paragraphs.join(" ");
       state.passStats = { words: 0, correctFirst: 0, selfCorrections: 0, helped: 0, adult: 0, errors: 0, soloUsed: false, tandemUsed: false };
 
       state.words.forEach((_, idx) => {
@@ -1965,7 +2303,10 @@
       if (state.isSoloMode) state.passStats.soloUsed = true; else state.passStats.tandemUsed = true;
 
       if (micShouldListen()) {
-        if (!micActive) startMicrophone("read-mic-status", handleChildReadingSpeech);
+        if (!micActive) {
+          const reference = state.azureReference;
+          startMicrophone("read-mic-status", handleChildReadingSpeech, reference);
+        }
       } else if (micActive) {
         stopMicrophone();
       }
@@ -2095,7 +2436,7 @@
     function handleChildReadingSpeech() {
       if (!micShouldListen()) return;
       let guard = 0;
-      while (guard++ < 20) {
+      while (guard++ < 1000) {
         const target = state.words[state.currentWordIdx];
         if (!target) return;
         const win = heard.tokens.slice(heard.consumed);
@@ -2272,11 +2613,26 @@
     function completeCurrentPass() {
       clearTimers();
       state.isReading = false;
+      hideReadingButtons();
+      if (azureRec) {
+        setFeedback("Einen Moment, ich werte aus...");
+        waitForAzureFinal(completeCurrentPassNow);
+      } else {
+        completeCurrentPassNow();
+      }
+    }
+
+    function completeCurrentPassNow() {
+      clearTimers();
+      state.isReading = false;
+      setFeedback("Durchgang geschafft!");
       stopMicrophone();
       hideReadingButtons();
 
       const ps = state.passStats;
       const evaluated = ps.words > 0;
+      const azureResult = evaluateAzurePass(azureCollected);
+      azureCollected = { words: [], scores: [] };
       const mode = ps.soloUsed && ps.tandemUsed ? "gemischt" : (ps.soloUsed ? "allein" : "tandem");
 
       // Durchgang speichern
@@ -2285,7 +2641,12 @@
         rec.texts[rec.texts.length - 1].passes.push({
           pass: state.currentPass,
           mode,
-          evaluation: evaluated ? (useManualEval() ? "Erwachsene" : "Mikrofon") : "keine",
+          evaluation: evaluated ? (useManualEval() ? "Erwachsene" : (azureResult ? "Azure" : "Mikrofon")) : "keine",
+          azure: azureResult ? {
+            acc: azureResult.acc, flu: azureResult.flu, comp: azureResult.comp,
+            detail: azureResult.detail.map(d => ({ w: d.w, type: d.type, acc: d.acc, heard: d.heard, weak: d.weak })),
+            confirmed: state.evalMode !== "azureconfirm"
+          } : null,
           words: ps.words,
           correctFirst: ps.correctFirst,
           selfCorrections: ps.selfCorrections,
@@ -2295,7 +2656,19 @@
           seconds: Math.round((Date.now() - state.passStartTime) / 1000)
         });
       }
+      if (azureResult) {
+        state.azureLast = { acc: azureResult.acc, flu: azureResult.flu, comp: azureResult.comp };
+        if (state.evalMode === "azureconfirm") {
+          renderAzureReview(azureResult);
+        } else {
+          applyAzureErrors(azureResult.errors);
+          state.azureUnsure += azureResult.unsure.length;
+        }
+      } else {
+        document.getElementById("azure-review").classList.add("hidden");
+      }
       persistSession();
+      updateTeacherStats();
 
       const slot = document.getElementById(`pass-${state.currentPass}`);
       if (slot) {
@@ -2352,6 +2725,55 @@
         btnFinish.classList.remove("hidden");
         trainerSpeak(reflection);
       }
+    }
+
+    function applyAzureErrors(errors) {
+      errors.forEach(d => {
+        state.azureErrors++;
+        const g = detectGrapheme(d.w);
+        if (g) state.errorHotspots[g]++;
+      });
+    }
+
+    // "Azure schlägt vor, Erwachsene bestätigen": Vorschläge prüfen (für Erwachsene, aufklappbar)
+    function renderAzureReview(result) {
+      const box = document.getElementById("azure-review");
+      const list = document.getElementById("azure-review-list");
+      box.classList.remove("hidden");
+      box.open = false;
+      document.getElementById("azure-review-done").classList.add("hidden");
+      const btn = document.getElementById("btn-azure-apply");
+      btn.classList.remove("hidden");
+      if (!result.detail.length) {
+        list.innerHTML = "<p class='small-note'>Azure hat keine Lesefehler gefunden.</p>";
+      } else {
+        list.innerHTML = result.detail.map((d, i) => {
+          const isErr = d.type !== "unsicher";
+          const extra = d.type === "anders gelesen" && d.heard ? ` – gehört: „${escapeHtml(d.heard)}“` : "";
+          const weak = d.weak && d.weak.length ? ` – schwache Laute: ${d.weak.map(escapeHtml).join(" ")}` : "";
+          return `<label class="checkbox-row review-row"><input type="checkbox" data-i="${i}" ${isErr ? "checked" : ""}>
+            <span><b>${escapeHtml(d.w)}</b>: ${d.type}${d.acc != null ? " (" + d.acc + ")" : ""}${extra}${weak}</span></label>`;
+        }).join("");
+      }
+      btn.onclick = () => {
+        const confirmed = [];
+        list.querySelectorAll("input[type=checkbox]").forEach(cb => {
+          if (cb.checked) confirmed.push(result.detail[Number(cb.dataset.i)]);
+        });
+        applyAzureErrors(confirmed);
+        state.azureUnsure += result.detail.length - confirmed.length;
+        const rec = currentSessionRecord();
+        const t = rec && rec.texts[rec.texts.length - 1];
+        const p = t && t.passes[t.passes.length - 1];
+        if (p && p.azure) {
+          p.azure.confirmed = true;
+          p.azure.detail = confirmed.map(d => ({ w: d.w, type: d.type, acc: d.acc, heard: d.heard, weak: d.weak }));
+        }
+        persistSession();
+        updateTeacherStats();
+        btn.classList.add("hidden");
+        document.getElementById("azure-review-done").classList.remove("hidden");
+      };
     }
 
     function topHotspot() {
@@ -2475,6 +2897,12 @@
       document.getElementById("teacher-adult").textContent = String(state.adultConfirmed);
       document.getElementById("teacher-errors").textContent = String(state.errors);
       document.getElementById("teacher-hotspots").textContent = formatHotspots(state.errorHotspots);
+      document.getElementById("teacher-azure-errors").textContent =
+        state.azureErrors || state.azureUnsure ? `${state.azureErrors} / ${state.azureUnsure}` : "–";
+      const al = state.azureLast;
+      document.getElementById("teacher-azure-last").textContent = al
+        ? `Genauigkeit ${al.acc ?? "–"} · Flüssigkeit ${al.flu ?? "–"} · Vollständigkeit ${al.comp ?? "–"}`
+        : "–";
     }
 
     function formatHotspots(h) {
@@ -2505,20 +2933,22 @@
           <td>${texts}<br><small>${passes} Durchgänge</small></td>
           <td>${s.selfCorrections || 0} / ${s.helpedCorrections || 0} / ${s.adultConfirmed || 0}</td>
           <td>${s.errors || 0}</td>
+          <td>${s.azureErrors || s.azureUnsure ? (s.azureErrors || 0) + " / " + (s.azureUnsure || 0) : "–"}</td>
           <td>${escapeHtml(formatHotspots(s.hotspots))}</td>
         </tr>`;
       }).join("");
       box.innerHTML = `<table class="history-table">
         <thead><tr>
           <th>Datum</th><th>Kind</th><th>Tempo</th><th>Genauigkeit allein</th><th>Texte</th>
-          <th>Selbstkorr. / nach Hilfe / bestätigt</th><th>Hilfeleiter</th><th>Schwerpunkte</th>
+          <th>Selbstkorr. / nach Hilfe / bestätigt</th><th>Hilfeleiter</th><th>Azure Fehler / unsicher</th><th>Schwerpunkte</th>
         </tr></thead><tbody>${rows}</tbody></table>`;
     }
 
     function exportCsv() {
       const header = ["Datum", "Kind", "Text", "Durchgang", "Modus", "Bewertung", "bewertete Wörter", "ohne Hilfe richtig",
         "Selbstkorrekturen", "nach Hilfe richtig", "von Erwachsenen bestätigt", "Hilfeleiter", "Sekunden",
-        "Tempo (Wörter/Min)", "Genauigkeit Aufwärm-Check (%)", "Schwerpunkte"];
+        "Tempo (Wörter/Min)", "Genauigkeit Aufwärm-Check (%)", "Schwerpunkte",
+        "Azure Genauigkeit", "Azure Flüssigkeit", "Azure Vollständigkeit", "Azure geprüft", "Azure Befunde"];
       const lines = [header];
       store.sessions.forEach(s => {
         const base = [new Date(s.date).toLocaleString("de-DE"), s.nickname || ""];
@@ -2526,7 +2956,10 @@
         const passRows = [];
         (s.texts || []).forEach(t => (t.passes || []).forEach(p => {
           passRows.push([...base, t.title, p.pass, p.mode, p.evaluation, p.words, p.correctFirst, p.selfCorrections,
-            p.helped, p.adult, p.errors, p.seconds, ...tail]);
+            p.helped, p.adult, p.errors, p.seconds, ...tail,
+            p.azure ? p.azure.acc ?? "" : "", p.azure ? p.azure.flu ?? "" : "", p.azure ? p.azure.comp ?? "" : "",
+            p.azure ? (p.azure.confirmed ? "ja" : "nein") : "",
+            p.azure ? p.azure.detail.map(d => `${d.w}: ${d.type}${d.acc != null ? " (" + d.acc + ")" : ""}`).join(", ") : ""]);
         }));
         if (!passRows.length) passRows.push([...base, "", "", "", "", "", "", "", "", "", "", "", ...tail]);
         lines.push(...passRows);
@@ -2565,14 +2998,54 @@
       document.getElementById("teacher-content").classList.remove("hidden");
       document.getElementById("teacher-focus-select").value = state.teacherFocus;
       document.getElementById("teacher-duration-select").value = String(state.sessionLimitMin);
-      const evalSel = document.getElementById("teacher-eval-select");
-      evalSel.value = state.evalMode;
-      evalSel.options[0].disabled = !recognitionAvailable;
-      if (!recognitionAvailable) evalSel.value = "manual";
+      document.getElementById("teacher-azure-key").value = state.azureKey;
+      document.getElementById("teacher-azure-region").value = state.azureRegion;
+      document.getElementById("teacher-az-fail").value = state.azFail;
+      document.getElementById("teacher-az-unsure").value = state.azUnsure;
+      document.getElementById("azure-test-msg").textContent = azureBroken ? "Azure ist in dieser Sitzung ausgefallen. Nach dem Speichern wird es neu versucht." : "";
+      const lf = findLeseFuchsKey();
+      document.getElementById("btn-azure-from-lesefuchs").classList.toggle("hidden", !lf || lf.key === state.azureKey);
+      updateEvalOptions();
+      document.getElementById("teacher-eval-select").value = state.evalMode;
+      updateEvalOptions();
       document.getElementById("teacher-headphones").checked = state.headphones;
       updateTeacherStats();
       renderHistory();
     }
+
+    function updateEvalOptions() {
+      const sel = document.getElementById("teacher-eval-select");
+      const hasKey = Boolean(document.getElementById("teacher-azure-key").value.trim());
+      [...sel.options].forEach(o => {
+        if (o.value.startsWith("azure")) o.disabled = !hasKey;
+        if (o.value === "mic") o.disabled = !recognitionAvailable;
+      });
+      if (sel.selectedOptions[0] && sel.selectedOptions[0].disabled) {
+        sel.value = hasKey ? "azureconfirm" : (recognitionAvailable ? "mic" : "manual");
+      }
+    }
+
+    document.getElementById("teacher-azure-key").addEventListener("input", updateEvalOptions);
+
+    document.getElementById("btn-azure-from-lesefuchs").addEventListener("click", () => {
+      const lf = findLeseFuchsKey();
+      if (!lf) return;
+      document.getElementById("teacher-azure-key").value = lf.key;
+      document.getElementById("teacher-azure-region").value = lf.region;
+      document.getElementById("btn-azure-from-lesefuchs").classList.add("hidden");
+      updateEvalOptions();
+      document.getElementById("teacher-eval-select").value = "azureconfirm";
+      document.getElementById("azure-test-msg").textContent = "Schlüssel übernommen. Bitte „Verbindung testen“.";
+    });
+
+    document.getElementById("btn-azure-test").addEventListener("click", async () => {
+      const key = document.getElementById("teacher-azure-key").value.trim();
+      const region = (document.getElementById("teacher-azure-region").value.trim() || "westeurope").toLowerCase();
+      const msg = document.getElementById("azure-test-msg");
+      if (!key) { msg.textContent = "Bitte zuerst einen Schlüssel eintragen."; return; }
+      msg.textContent = "Teste...";
+      msg.textContent = await testAzureConnection(key, region);
+    });
 
     function submitPin() {
       const input = document.getElementById("teacher-pin-input");
@@ -2611,7 +3084,19 @@
       state.sessionLimitMin = Number(document.getElementById("teacher-duration-select").value);
       state.evalMode = document.getElementById("teacher-eval-select").value;
       state.headphones = document.getElementById("teacher-headphones").checked;
+      const newKey = document.getElementById("teacher-azure-key").value.trim();
+      const newRegion = (document.getElementById("teacher-azure-region").value.trim() || "westeurope").toLowerCase();
+      if (newKey !== state.azureKey || newRegion !== state.azureRegion) azureBroken = false;
+      state.azureKey = newKey;
+      state.azureRegion = newRegion;
+      azureBroken = false; // nach dem Speichern Azure erneut versuchen
+      const f = Math.min(100, Math.max(0, Number(document.getElementById("teacher-az-fail").value) || 50));
+      const u = Math.min(100, Math.max(f, Number(document.getElementById("teacher-az-unsure").value) || 70));
+      state.azFail = f;
+      state.azUnsure = u;
       saveSettings();
+      if (azureActive()) loadAzure();
+      document.getElementById("engine-note").classList.add("hidden");
       closeTeacher();
     });
 
@@ -2638,9 +3123,10 @@
      * 13. START
      *************************************************************************/
     renderAvatars();
-    if (!recognitionAvailable) {
+    if (!recognitionAvailable && !azureActive()) {
       document.getElementById("mic-warning").classList.remove("hidden");
     }
+    if (azureActive()) loadAzure();
   </script>
 </body>
 </html>
