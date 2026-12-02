@@ -1,0 +1,2646 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tandem-Lesetrainer – Klasse 3</title>
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-soft: #eaf1f8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --text-main: #1e293b;
+      --text-muted: #475569;
+      --highlight-bg: #fde047;
+      --highlight-border: #eab308;
+      --border-light: #cbd5e1;
+      --radius: 16px;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Verdana, "Segoe UI", Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 16px;
+      line-height: 1.6;
+      min-height: 100vh;
+      padding-bottom: 190px; /* Platz für den Avatar unten rechts */
+    }
+
+    /* Kopfbereich */
+    header {
+      background: var(--bg-card);
+      border-bottom: 2px solid var(--border-light);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--primary);
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: var(--bg-soft);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1.5px solid var(--border-light);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-soft);
+      color: var(--text-main);
+    }
+
+    /* Hauptcontainer */
+    main {
+      max-width: 880px;
+      margin: 28px auto;
+      padding: 0 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px;
+      margin-bottom: 22px;
+      border: 1px solid #e2e8f0;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    h1 { font-size: 24px; }
+    h2 { font-size: 20px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 22px;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-success {
+      background: var(--success);
+    }
+    .btn-success:hover:not(:disabled) {
+      background: #166534;
+    }
+
+    .btn-warn {
+      background: #d97706;
+    }
+    .btn-warn:hover:not(:disabled) {
+      background: #b45309;
+    }
+
+    .btn-secondary {
+      background: var(--bg-soft);
+      color: var(--text-main);
+      border: 2px solid var(--border-light);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #dbeafe;
+      border-color: var(--primary);
+    }
+
+    .btn-question {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 700;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .btn-question:hover {
+      background: #0369a1;
+    }
+
+    /* Formulare & Auswahlkarten */
+    .input-group {
+      margin: 18px 0;
+    }
+
+    .input-group label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+      font-size: 17px;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      max-width: 420px;
+      padding: 12px 16px;
+      font-size: 17px;
+      font-family: inherit;
+      border: 2px solid var(--border-light);
+      border-radius: 12px;
+      outline: none;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .avatar-option {
+      border: 2.5px solid var(--border-light);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      background: #f8fafc;
+      transition: all 0.15s ease;
+    }
+
+    .avatar-option:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .avatar-option.selected {
+      border-color: var(--primary);
+      background: #dbeafe;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    }
+
+    .avatar-option span {
+      display: block;
+      margin-top: 8px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    /* Themenauswahl & Suchfenster */
+    .topic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .topic-card {
+      background: #f8fafc;
+      border: 2px solid var(--border-light);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .topic-card:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+      transform: translateY(-2px);
+    }
+
+    /* Lesebereich (Mindestens 14pt / 19-20px, serifenlos, ruhiges Layout ohne Springen) */
+    .reading-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--bg-soft);
+    }
+
+    .reading-controls-left, .reading-controls-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .reading-surface {
+      font-family: Verdana, Arial, sans-serif;
+      font-size: 20px; /* ca. 15 pt */
+      line-height: 2.1;
+      letter-spacing: 0.02em;
+      background: #fffdf9;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 24px 28px;
+      color: #0f172a;
+      user-select: none;
+    }
+
+    .reading-paragraph {
+      margin: 0 0 18px 0;
+    }
+
+    .reading-paragraph:last-child {
+      margin-bottom: 0;
+    }
+
+    .word-token {
+      display: inline-block;
+      padding: 1px 4px;
+      margin: 0 1px;
+      border-radius: 6px;
+      border-bottom: 3px solid transparent;
+      transition: background-color 0.12s ease;
+    }
+
+    .word-token.active-word {
+      background-color: var(--highlight-bg);
+      border-bottom-color: var(--highlight-border);
+      font-weight: 700;
+    }
+
+    .word-token.done-word {
+      color: #166534;
+    }
+
+    .word-token.error-word {
+      background-color: #fee2e2;
+      border-bottom-color: #dc2626;
+    }
+
+    .word-token.has-def {
+      text-decoration: underline dotted #0284c7;
+      text-underline-offset: 5px;
+      cursor: pointer;
+    }
+
+    .grapheme-mark {
+      color: #1d4ed8;
+      font-weight: 700;
+    }
+
+    /* Lesepass (4 Durchgänge) */
+    .lesepass {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-soft);
+      padding: 10px 16px;
+      border-radius: 12px;
+      flex-wrap: wrap;
+    }
+
+    .lesepass-title {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .pass-slot {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid var(--border-light);
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-muted);
+    }
+
+    .pass-slot.completed {
+      background: var(--success-bg);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    /* Status- & Hilfebalken */
+    .status-banner {
+      margin-top: 16px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: var(--bg-soft);
+      border-left: 5px solid var(--primary);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status-banner.help-active {
+      background: var(--warn-bg);
+      border-left-color: #d97706;
+    }
+
+    .mic-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+    }
+
+    .mic-indicator.listening {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .mic-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .mic-indicator.listening .mic-dot {
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.5; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Countdown-Overlay */
+    .countdown-box {
+      text-align: center;
+      padding: 24px;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--primary);
+      background: #eff6ff;
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+
+    /* Avatar unten rechts mit Sprechblase */
+    .trainer-dock {
+      position: fixed;
+      bottom: 16px;
+      right: 18px;
+      z-index: 900;
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      max-width: min(560px, calc(100vw - 32px));
+      pointer-events: none;
+    }
+
+    .speech-bubble {
+      background: #ffffff;
+      border: 2.5px solid var(--primary);
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--text-main);
+      pointer-events: auto;
+      position: relative;
+    }
+
+    .speech-bubble-header {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .replay-audio-btn {
+      background: var(--bg-soft);
+      border: none;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+    }
+
+    .avatar-stage {
+      width: 112px;
+      height: 112px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 3px solid var(--primary);
+      border-radius: 50%;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      animation: floatIdle 3.2s ease-in-out infinite;
+    }
+
+    .avatar-stage.speaking {
+      animation: talkBounce 0.45s ease-in-out infinite alternate;
+      border-color: #16a34a;
+    }
+
+    @keyframes floatIdle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    @keyframes talkBounce {
+      0% { transform: translateY(0px) scale(1); }
+      100% { transform: translateY(-4px) scale(1.04); }
+    }
+
+    /* Modale Fenster (Frageportal & Lehrkraft-Ansicht) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 18px;
+      max-width: 560px;
+      width: 100%;
+      padding: 26px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .word-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .word-chip {
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border-light);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .word-chip:hover {
+      background: #dbeafe;
+      border-color: var(--primary);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 15px;
+    }
+
+    th, td {
+      border: 1px solid var(--border-light);
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--bg-soft);
+    }
+
+    .word-token.missed-word {
+      color: #b45309;
+      text-decoration: underline wavy #f59e0b;
+      text-underline-offset: 5px;
+    }
+
+    .mic-indicator { cursor: pointer; }
+
+    .small-note {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin: 8px 0;
+    }
+
+    .modal-card.modal-wide { max-width: 860px; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .checkbox-row input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+
+    .history-box { overflow-x: auto; }
+
+    .history-table { font-size: 13px; }
+    .history-table th, .history-table td { padding: 6px 8px; vertical-align: top; }
+
+    #teacher-pin-error { color: #b91c1c; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+      </svg>
+      <span>Tandem-Lesetrainer</span>
+    </div>
+
+    <div class="header-meta">
+      <span class="badge" id="badge-player">Sportler: Gast</span>
+      <span class="badge" id="badge-wpm">Tempo: wird ermittelt</span>
+      <span class="badge" id="badge-timer">Zeit: 00:00</span>
+      <button class="btn-ghost" id="btn-open-teacher" type="button">Lehrkraft-Ansicht</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- SCHRITT 1: BEGRÜSSUNG & PERSONALISIERUNG -->
+    <section class="card" id="screen-welcome">
+      <h1>Willkommen beim Tandem-Lesen</h1>
+      <p>
+        Hier trainieren wir gemeinsam wie ein Sport-Team. Du bist der Sportler und liest die Texte laut.
+        Ich bin dein Lesetrainer, lese mit dir im Takt und gebe dir Tipps bei schwierigen Buchstabengruppen.
+        Fehler gehören beim Training ganz normal dazu.
+      </p>
+
+      <div class="input-group">
+        <label for="input-nickname">1. Wähle deinen Sportler-Spitznamen (bitte nicht deinen echten vollen Namen):</label>
+        <input type="text" id="input-nickname" maxlength="20" placeholder="Zum Beispiel: Blitz, Fuchs oder Stern" />
+      </div>
+
+      <div class="input-group">
+        <label>2. Wähle deinen Lesetrainer-Avatar aus:</label>
+        <div class="avatar-grid" id="avatar-selector">
+          <div class="avatar-option selected" data-avatar="fox">
+            <div class="avatar-preview" data-preview="fox"></div>
+            <span>Trainer Fuchs</span>
+          </div>
+          <div class="avatar-option" data-avatar="owl">
+            <div class="avatar-preview" data-preview="owl"></div>
+            <span>Trainer Eule</span>
+          </div>
+          <div class="avatar-option" data-avatar="soccer">
+            <div class="avatar-preview" data-preview="soccer"></div>
+            <span>Trainer Ball</span>
+          </div>
+          <div class="avatar-option" data-avatar="dog">
+            <div class="avatar-preview" data-preview="dog"></div>
+            <span>Trainer Bello</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="status-banner help-active hidden" id="mic-warning">
+        <span>Dieser Browser kann nicht zuhören (keine Spracherkennung). Die App funktioniert trotzdem: Beim Allein-Lesen tippt ein Erwachsener auf „Richtig gelesen“ oder „Hilfe“. Am iPad bitte Safari verwenden.</span>
+      </div>
+
+      <div class="status-banner" style="margin-bottom:18px;">
+        <span>Tipp: Mit Kopfhörern klappt das gemeinsame Lesen am besten. Ohne Kopfhörer gibt der Trainer beim gemeinsamen Lesen nur das Tempo vor und hört erst beim Allein-Lesen zu.</span>
+      </div>
+
+      <button class="btn" id="btn-start-setup" type="button">Weiter zum Aufwärm-Check</button>
+    </section>
+
+    <!-- SCHRITT 2: LESESTAND & SPRECHGESCHWINDIGKEIT ERMITTELN -->
+    <section class="card hidden" id="screen-calibration">
+      <h2>Aufwärm-Check: Dein Lesetempo</h2>
+      <p>
+        Lies diesen kurzen Text einmal laut vor, damit ich dein Tempo und deine Stärken kennenlerne.
+        Klicke zuerst auf den Start-Knopf über dem Text.
+      </p>
+
+      <div class="reading-toolbar">
+        <div class="reading-controls-left">
+          <button class="btn btn-success" id="btn-cal-start" type="button">Aufwärm-Text starten</button>
+          <button class="btn btn-secondary hidden" id="btn-cal-finish" type="button">Ich bin fertig mit Lesen</button>
+        </div>
+        <div class="mic-indicator" id="cal-mic-status">
+          <span class="mic-dot"></span>
+          <span>Mikrofon bereit</span>
+        </div>
+      </div>
+
+      <div class="reading-surface" id="calibration-text-box"></div>
+
+      <div class="status-banner hidden" id="cal-result-box"></div>
+    </section>
+
+    <!-- SCHRITT 3: THEMENAUSWAHL MIT SUCHFENSTER -->
+    <section class="card hidden" id="screen-topics">
+      <h2 id="topic-heading">Wähle dein Lesethema</h2>
+
+      <div class="input-group">
+        <label for="input-topic-search">Suchfenster für Themen und Unterkategorien:</label>
+        <input type="text" id="input-topic-search" placeholder="Tippe ein Thema ein, zum Beispiel Tiere, Fußball oder Detektiv..." />
+      </div>
+
+      <div id="topic-breadcrumb" class="hidden" style="margin-bottom: 12px;">
+        <button class="btn-ghost" id="btn-back-categories" type="button">Zurück zu allen Hauptthemen</button>
+      </div>
+
+      <div class="topic-grid" id="topic-grid"></div>
+    </section>
+
+    <!-- SCHRITT 4–10: TANDEM-LESEN & LESEPASS -->
+    <section class="card hidden" id="screen-reading">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+        <div>
+          <span class="badge" id="reading-topic-badge">Thema</span>
+          <h2 id="reading-title" style="margin: 8px 0 0 0;">Titel</h2>
+        </div>
+
+        <div class="lesepass" aria-label="Lesepass mit vier Durchgängen">
+          <span class="lesepass-title">Lesepass:</span>
+          <div class="pass-slot" id="pass-1">1</div>
+          <div class="pass-slot" id="pass-2">2</div>
+          <div class="pass-slot" id="pass-3">3</div>
+          <div class="pass-slot" id="pass-4">4</div>
+        </div>
+      </div>
+
+      <!-- Button zum Starten steht ÜBER dem Text -->
+      <div class="reading-toolbar">
+        <div class="reading-controls-left">
+          <button class="btn btn-success" id="btn-tandem-start" type="button">Gemeinsames Lesen starten</button>
+          <button class="btn btn-secondary hidden" id="btn-solo-toggle" type="button">Ich lese allein weiter</button>
+          <button class="btn btn-warn hidden" id="btn-repeat-word" type="button" title="Für Erwachsene: Das Kind hat das Wort richtig gesagt">Richtig nachgesprochen – weiter</button>
+            <button class="btn btn-success hidden" id="btn-manual-ok" type="button">Richtig gelesen</button>
+            <button class="btn btn-warn hidden" id="btn-manual-help" type="button">Hilfe</button>
+        </div>
+
+        <div class="reading-controls-right">
+          <div class="mic-indicator" id="read-mic-status">
+            <span class="mic-dot"></span>
+            <span>Mikrofon aus</span>
+          </div>
+          <button class="btn btn-question" id="btn-question-portal" type="button" title="Wort erklären lassen">?</button>
+        </div>
+      </div>
+
+      <div class="countdown-box hidden" id="countdown-display">Eins, zwei, drei – los!</div>
+
+      <div class="reading-surface" id="main-reading-surface"></div>
+
+      <div class="status-banner" id="reading-feedback-bar">
+        <span id="reading-feedback-text">Klicke auf „Gemeinsames Lesen starten“, wenn du bereit bist.</span>
+      </div>
+
+      <!-- Abschlussbereich nach Durchgang bzw. nach 4 Durchgängen -->
+      <div class="card hidden" id="pass-summary-card" style="margin-top: 20px; background: #f8fafc;">
+        <h3 id="summary-title">Auswertung</h3>
+        <p id="summary-body"></p>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px;">
+          <button class="btn" id="btn-next-pass" type="button">Nächsten Durchgang starten</button>
+          <button class="btn btn-success hidden" id="btn-continue-new-text" type="button">Weiterlesen</button>
+          <button class="btn btn-secondary hidden" id="btn-finish-today" type="button">Fertig für heute</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SITZUNGSENDE -->
+    <section class="card hidden" id="screen-goodbye">
+      <h2>Starkes Training heute!</h2>
+      <p id="goodbye-text"></p>
+      <button class="btn" id="btn-restart-session" type="button">Neues Training starten</button>
+    </section>
+  </main>
+
+  <!-- TRAINER-AVATAR UNTEN RECHTS MIT SPRECHBLASE -->
+  <aside class="trainer-dock" aria-live="polite">
+    <div class="speech-bubble">
+      <div class="speech-bubble-header">
+        <span id="trainer-name-label">Trainer Fuchs</span>
+        <button class="replay-audio-btn" id="btn-replay-voice" type="button">Nochmal anhören</button>
+      </div>
+      <div id="trainer-speech-text">
+        Hallo! Ich bin dein Lesetrainer. Such dir einen Spitznamen und einen Avatar aus, dann starten wir!
+      </div>
+    </div>
+    <div class="avatar-stage" id="dock-avatar-stage"></div>
+  </aside>
+
+  <!-- FRAGEPORTAL FÜR UNBEKANNTE WÖRTER (?) -->
+  <div class="modal-backdrop hidden" id="modal-question">
+    <div class="modal-card">
+      <h2>Wort-Hilfe</h2>
+      <p>Tippe auf ein Wort, das du nicht kennst. Ich erkläre es dir kurz:</p>
+      <div class="word-chip-list" id="question-word-list"></div>
+      <div class="status-banner hidden" id="question-answer-box"></div>
+      <div style="margin-top: 18px; text-align: right;">
+        <button class="btn" id="btn-close-question" type="button">Zurück zum Lesen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEHRKRAFT-WERKZEUG (FORTSCHRITT & EINSTELLUNGEN) -->
+  <div class="modal-backdrop hidden" id="modal-teacher">
+    <div class="modal-card modal-wide">
+      <h2>Lehrkraft-Übersicht</h2>
+
+      <!-- PIN-Abfrage -->
+      <div id="teacher-pin-gate">
+        <p id="teacher-pin-hint">Bitte geben Sie die Lehrkraft-PIN ein.</p>
+        <div class="input-group">
+          <label for="teacher-pin-input" id="teacher-pin-label">PIN (mindestens 4 Ziffern):</label>
+          <input type="password" id="teacher-pin-input" inputmode="numeric" autocomplete="off" maxlength="12" />
+        </div>
+        <p class="small-note hidden" id="teacher-pin-error"></p>
+        <div style="display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="btn-cancel-pin" type="button">Abbrechen</button>
+          <button class="btn" id="btn-submit-pin" type="button">Öffnen</button>
+        </div>
+      </div>
+
+      <!-- Inhalt nach PIN -->
+      <div id="teacher-content" class="hidden">
+        <h3>Aktuelle Sitzung</h3>
+        <table>
+          <tbody>
+            <tr><th>Kind (Spitzname)</th><td id="teacher-nickname">–</td></tr>
+            <tr><th>Lesetempo (richtig gelesene Wörter pro Minute)</th><td id="teacher-wpm">Noch nicht gemessen</td></tr>
+            <tr><th>Genauigkeit im Aufwärm-Check</th><td id="teacher-cal-accuracy">Noch nicht gemessen</td></tr>
+            <tr><th>Genauigkeit beim Allein-Lesen (ohne Hilfe richtig)</th><td id="teacher-accuracy">Noch nicht gemessen</td></tr>
+            <tr><th>Selbstkorrekturen (ohne Hilfe)</th><td id="teacher-selfcorr">0</td></tr>
+            <tr><th>Nach Hilfe richtig gelesen</th><td id="teacher-helped">0</td></tr>
+            <tr><th>Von Erwachsenen bestätigt</th><td id="teacher-adult">0</td></tr>
+            <tr><th>Wörter mit Hilfeleiter</th><td id="teacher-errors">0</td></tr>
+            <tr><th>Fehlerschwerpunkte (Mehrgrapheme)</th><td id="teacher-hotspots">Keine Auffälligkeiten</td></tr>
+            <tr><th>Gesamte Lesezeit</th><td id="teacher-time">0 Minuten</td></tr>
+          </tbody>
+        </table>
+        <p class="small-note">
+          Hinweis: Die Spracherkennung des Browsers ist nicht für Kinderstimmen gemacht. Die Werte sind Schätzungen
+          und ersetzen keine Beobachtung durch Erwachsene.
+        </p>
+
+        <h3>Einstellungen</h3>
+        <div class="input-group">
+          <label for="teacher-focus-select">Förderschwerpunkt (Mehrgraphem):</label>
+          <select id="teacher-focus-select">
+            <option value="all">Automatisch nach Fehlerprofil</option>
+            <option value="sch">sch-Laut (z. B. Schatz, schnell)</option>
+            <option value="ch">ch-Laut (z. B. suchen, Nacht)</option>
+            <option value="qu">qu-Verbindung (z. B. Quelle, Quatsch)</option>
+            <option value="st_sp">st / sp am Wortanfang (z. B. Stein, Spur)</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label for="teacher-duration-select">Sitzungsdauer (in Minuten):</label>
+          <select id="teacher-duration-select">
+            <option value="15" selected>15 Minuten</option>
+            <option value="20">20 Minuten</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label for="teacher-eval-select">Auswertung beim Allein-Lesen:</label>
+          <select id="teacher-eval-select">
+            <option value="mic">Mikrofon hört zu (Spracherkennung)</option>
+            <option value="manual">Erwachsene tippen „richtig“ oder „Hilfe“</option>
+          </select>
+        </div>
+
+        <div class="input-group checkbox-row">
+          <input type="checkbox" id="teacher-headphones" />
+          <label for="teacher-headphones">Das Kind trägt Kopfhörer (dann hört das Mikrofon auch beim gemeinsamen Lesen zu)</label>
+        </div>
+
+        <h3>Gespeicherte Sitzungen auf diesem Gerät</h3>
+        <p class="small-note">Die Daten werden nur in diesem Browser auf diesem Gerät gespeichert, nicht im Internet.</p>
+        <div id="teacher-history" class="history-box"></div>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:14px;">
+          <button class="btn btn-secondary" id="btn-export-csv" type="button">Als Tabelle exportieren (CSV)</button>
+          <button class="btn btn-secondary" id="btn-change-pin" type="button">PIN ändern</button>
+          <button class="btn btn-warn" id="btn-delete-data" type="button">Alle Daten löschen</button>
+        </div>
+
+        <div style="text-align: right; margin-top: 18px;">
+          <button class="btn" id="btn-close-teacher" type="button">Speichern und schließen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. AVATAR-ILLUSTRATIONEN (SVG MIT FREUNDLICHEM GESICHT, OHNE EMOJIS)
+     *************************************************************************/
+    const AVATAR_SVGS = {
+      fox: {
+        name: "Trainer Fuchs",
+        svg: `<svg width="84" height="84" viewBox="0 0 100 100" aria-hidden="true">
+          <polygon points="18,38 28,10 46,30" fill="#ea580c"/>
+          <polygon points="82,38 72,10 54,30" fill="#ea580c"/>
+          <polygon points="24,34 30,17 41,30" fill="#fed7aa"/>
+          <polygon points="76,34 70,17 59,30" fill="#fed7aa"/>
+          <ellipse cx="50" cy="56" rx="34" ry="30" fill="#f97316"/>
+          <path d="M18,56 Q34,84 50,86 Q66,84 82,56 Q65,64 50,62 Q35,64 18,56 Z" fill="#fff7ed"/>
+          <circle cx="37" cy="49" r="4.5" fill="#1e293b"/>
+          <circle cx="63" cy="49" r="4.5" fill="#1e293b"/>
+          <circle cx="38.5" cy="47.5" r="1.5" fill="#ffffff"/>
+          <circle cx="64.5" cy="47.5" r="1.5" fill="#ffffff"/>
+          <ellipse cx="50" cy="61" rx="5" ry="3.5" fill="#1e293b"/>
+          <path d="M41,69 Q50,77 59,69" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      owl: {
+        name: "Trainer Eule",
+        svg: `<svg width="84" height="84" viewBox="0 0 100 100" aria-hidden="true">
+          <ellipse cx="50" cy="54" rx="34" ry="34" fill="#7c3aed"/>
+          <polygon points="22,28 28,14 40,25" fill="#6d28d9"/>
+          <polygon points="78,28 72,14 60,25" fill="#6d28d9"/>
+          <circle cx="37" cy="48" r="13" fill="#fef3c7"/>
+          <circle cx="63" cy="48" r="13" fill="#fef3c7"/>
+          <circle cx="37" cy="48" r="5" fill="#1e293b"/>
+          <circle cx="63" cy="48" r="5" fill="#1e293b"/>
+          <circle cx="39" cy="46" r="1.6" fill="#ffffff"/>
+          <circle cx="65" cy="46" r="1.6" fill="#ffffff"/>
+          <polygon points="45,56 55,56 50,66" fill="#f59e0b"/>
+          <path d="M36,72 Q50,79 64,72" stroke="#ddd6fe" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      soccer: {
+        name: "Trainer Ball",
+        svg: `<svg width="84" height="84" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="38" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
+          <polygon points="50,18 61,26 57,38 43,38 39,26" fill="#1e293b"/>
+          <polygon points="20,42 29,38 33,49 25,57 17,51" fill="#1e293b"/>
+          <polygon points="80,42 71,38 67,49 75,57 83,51" fill="#1e293b"/>
+          <circle cx="39" cy="52" r="4.5" fill="#2563eb"/>
+          <circle cx="61" cy="52" r="4.5" fill="#2563eb"/>
+          <circle cx="40.5" cy="50.5" r="1.5" fill="#ffffff"/>
+          <circle cx="62.5" cy="50.5" r="1.5" fill="#ffffff"/>
+          <path d="M38,66 Q50,77 62,66" stroke="#16a34a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      dog: {
+        name: "Trainer Bello",
+        svg: `<svg width="84" height="84" viewBox="0 0 100 100" aria-hidden="true">
+          <ellipse cx="22" cy="52" rx="11" ry="22" transform="rotate(15 22 52)" fill="#92400e"/>
+          <ellipse cx="78" cy="52" rx="11" ry="22" transform="rotate(-15 78 52)" fill="#92400e"/>
+          <circle cx="50" cy="52" r="32" fill="#d97706"/>
+          <ellipse cx="50" cy="63" rx="18" ry="14" fill="#fef3c7"/>
+          <circle cx="38" cy="45" r="4.5" fill="#1e293b"/>
+          <circle cx="62" cy="45" r="4.5" fill="#1e293b"/>
+          <circle cx="39.5" cy="43.5" r="1.5" fill="#ffffff"/>
+          <circle cx="63.5" cy="43.5" r="1.5" fill="#ffffff"/>
+          <ellipse cx="50" cy="56" rx="6" ry="4" fill="#1e293b"/>
+          <path d="M40,66 Q50,75 60,66" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>`
+      }
+    };
+
+    /*************************************************************************
+     * 2. ALTERSGERECHTE TEXTE FÜR KLASSE 3 (150–220 WÖRTER, MEHRGRAPHEME)
+     *************************************************************************/
+    const CALIBRATION_TEXT =
+      "Am schnellen Bach sucht der schlaue Fuchs nach frischen Spuren im feuchten Gras. " +
+      "Plötzlich quakt ein kleiner Frosch laut auf einem breiten Stein. " +
+      "Der Fuchs spitzt seine Ohren, schaut neugierig durch das dichte Schilf und schleicht ganz leise näher. " +
+      "Doch der flinke Frosch springt mit einem weiten Satz zurück ins klare Wasser.";
+
+    const TEXT_LIBRARY = [
+      {
+        id: "tiere_woelfe",
+        category: "Tiere",
+        subcategory: "Wölfe im Wald",
+        focus: "sch",
+        title: "Die Späher im schattigen Wald",
+        paragraphs: [
+          "Tief im schattigen Nadelwald streift ein junges Wolfsrudel lautlos durch das feuchte Moos. Der Anführer hebt seine feine Nase in den frischen Wind und schnuppert aufmerksam in alle Richtungen. Schon von weitem riecht er eine Herde Hirsche, die an einer klaren Quelle trinkt.",
+          "Wölfe leben immer in einer festen Familie zusammen und passen gegenseitig aufeinander auf. Wenn ein Jungtier zurückbleibt, schaut die Mutter sofort nach ihm und stupst es sanft mit der Schnauze an. Gemeinsam schleichen sie geschickt zwischen den dicken Baumstämmen hindurch.",
+          "Am Abend versammelt sich das ganze Rudel auf einer steinigen Lichtung. Ein alter Wolf streckt seinen Kopf nach oben und stimmt ein langes Heulen an. Kurz darauf antworten alle anderen mit kräftigen Stimmen, damit kein Mitglied im dunklen Wald verloren geht."
+        ],
+        definitions: {
+          "Wolfsrudel": "Ein Wolfsrudel ist eine Familie aus mehreren Wölfen, die zusammen leben und jagen.",
+          "Quelle": "Eine Quelle ist die Stelle, an der frisches Wasser aus der Erde sprudelt.",
+          "Lichtung": "Eine Lichtung ist eine freie Fläche mitten im Wald, auf der keine Bäume stehen."
+        }
+      },
+      {
+        id: "tiere_tiefsee",
+        category: "Tiere",
+        subcategory: "Geheimnisvolle Tiefsee",
+        focus: "qu",
+        title: "Leuchtende Wesen unter Wasser",
+        paragraphs: [
+          "Ganz tief unten im dunklen Ozean scheint kein einziger Strahl der Sonne mehr hinab. Dort schweben durchsichtige Quallen wie kleine Schirme durch das kalte Wasser. Manche von ihnen leuchten in hellem Blau oder Grün, damit sie im Dunkeln Signale senden können.",
+          "Zwischen schroffen Felsen versteckt sich ein neugieriger Krake mit acht kräftigen Fangarmen. Wenn ein hungriger Fisch vorbeischwimmt, stößt der Krake blitzschnell eine dunkle Tintenwolke aus und verschwindet in einer schmalen Felsspalte.",
+          "Forscher tauchen mit speziellen U-Booten hinab, um diese erstaunlichen Tiere zu beobachten. Durch dicke Scheiben entdecken sie schimmernde Schwärme und seltsame Schnecken am Meeresboden. Jede Tauchfahrt bringt neue Erkenntnisse über das geheime Leben unter den Wellen."
+        ],
+        definitions: {
+          "Quallen": "Quallen sind weiche Meerestiere ohne Knochen, die durch das Wasser schweben.",
+          "Krake": "Ein Krake ist ein schlaues Meerestier mit acht Armen und Saugnäpfen.",
+          "Erkenntnisse": "Erkenntnisse sind neue Dinge, die man durch Forschen herausgefunden hat."
+        }
+      },
+      {
+        id: "detektiv_pokal",
+        category: "Detektiv",
+        subcategory: "Der verschwundene Pokal",
+        focus: "st_sp",
+        title: "Spurensuche auf dem Schulhof",
+        paragraphs: [
+          "Kurz vor dem großen Sportfest ist der glänzende Siegerpokal aus dem Schaukasten verschwunden. Detektivin Maja schnappt sich sofort ihre Lupe und untersucht den schmalen Flur vor dem Lehrerzimmer. Auf dem frisch gewischten Boden entdeckt sie winzige Spuren von weißer Kreide.",
+          "Maja folgt den schwachen Abdrücken bis hinaus auf den sonnigen Schulhof. Neben der Tischtennisplatte liegt ein zerknitterter Zettel unter einem schweren Stein. Darauf steht in krakeliger Schrift ein rätselhafter Hinweis auf das Geräteschuppen-Schloss.",
+          "Zusammen mit ihrem Freund Leon schleicht sie leise zur hinteren Tür des Schuppens. Dort sitzt der Hausmeister mit einem weichen Putztuch und poliert den Pokal auf Hochglanz. Er wollte ihn nur rechtzeitig für die Siegerehrung sauber machen."
+        ],
+        definitions: {
+          "Schaukasten": "Ein Schaukasten ist ein Glaskasten an der Wand, in dem besondere Dinge ausgestellt werden.",
+          "krakeliger": "Krakelig bedeutet, dass etwas sehr schief und undeutlich geschrieben wurde.",
+          "Siegerehrung": "Bei einer Siegerehrung bekommen die Gewinner nach einem Wettkampf ihre Preise."
+        }
+      },
+      {
+        id: "abenteuer_baumhuette",
+        category: "Abenteuer",
+        subcategory: "Die verlassene Baumhütte",
+        focus: "ch",
+        title: "Der geheime Schatz im alten Eichenbaum",
+        paragraphs: [
+          "Hinter dem großen Kirschgarten steht eine knorrige Eiche mit dichten Ästen. Als Tom und Lara hinaufklettern, entdecken sie hoch oben eine schief gezimmerte Baumhütte. Vorsichtig schieben sie die quietschende Holztür auf und schauen in den staubigen Raum.",
+          "In der hinteren Ecke liegt eine kleine Blechdose unter einer alten Wolldecke. Tom öffnet den Deckel und findet einen Kompass sowie eine handgezeichnete Karte vom nahegelegenen Bach. Ein rotes Kreuz markiert einen hohlen Baumstamm hinter der alten Steinbrücke.",
+          "Sofort klettern beide geschwind die Strickleiter hinunter und laufen los. Nach zwanzig Minuten Suche ziehen sie tatsächlich eine zweite Dose aus dem morschen Holz. Darin liegen bunte Murmeln und ein Brief von Kindern aus dem Jahr neunzehnhundertachtzig."
+        ],
+        definitions: {
+          "knorrige": "Knorrig bedeutet, dass ein Baumstamm viele dicke Knoten und krumme Äste hat.",
+          "Kompass": "Ein Kompass ist ein Gerät mit einer Magnetnadel, das immer nach Norden zeigt.",
+          "morschen": "Morsch bedeutet, dass altes Holz schon weich und brüchig geworden ist."
+        }
+      },
+      {
+        id: "hobby_fussball",
+        category: "Hobby",
+        subcategory: "Fußball-Turnier",
+        focus: "sch",
+        title: "Entscheidung in der letzten Minute",
+        paragraphs: [
+          "Am Samstagvormittag herrscht auf dem Sportplatz riesige Aufregung. Unsere Mannschaft steht im Endspiel gegen die starken Gäste aus der Nachbarstadt. Schon nach fünf Minuten schießt unser Stürmer den Ball scharf an den linken Pfosten.",
+          "In der zweiten Halbzeit prasselt plötzlich ein kurzer Regenschauer auf den Rasen nieder. Der Ball wird rutschig und saust schnell über das nasse Feld. Unser Torwart wirft sich mutig nach vorn und fängt einen wuchtigen Schuss sicher mit beiden Händen ab.",
+          "Kurz vor dem Schlusspfiff starte ich einen schnellen Sprint über die rechte Seite. Ich passe flach in die Mitte zu meiner Mitspielerin, und sie schlenzt den Ball unhaltbar ins obere Eck. Alle jubeln laut über diesen verdienten Sieg."
+        ],
+        definitions: {
+          "Pfosten": "Der Pfosten ist eine der beiden senkrechten Stangen links und rechts am Fußballtor.",
+          "Schlusspfiff": "Mit dem Schlusspfiff beendet der Schiedsrichter ein Fußballspiel.",
+          "schlenzt": "Schlenzen bedeutet, den Ball mit viel Gefühl in einem Bogen ins Tor zu schießen."
+        }
+      },
+      {
+        id: "freundschaft_baumhaus",
+        category: "Freundschaft",
+        subcategory: "Zusammen sind wir stark",
+        focus: "st_sp",
+        title: "Rettung für den kleinen Igel",
+        paragraphs: [
+          "Auf dem Heimweg von der Schule hören Mia und Noah ein leises Rascheln im trockenen Laub. Unter einem dichten Busch steckt ein kleiner Igel mit seinem Stachelkleid in einem alten Plastiknetz fest. Allein kann sich das erschrockene Tier nicht befreien.",
+          "Mia bleibt ruhig stehen und spricht mit sanfter Stimme auf den Igel ein. Noah rennt schnell nach Hause und holt eine stumpfe Schere sowie dicke Gartenhandschuhe aus dem Schuppen. Vorsichtig schneiden die beiden Freunde Masche für Masche des Netzes durch.",
+          "Nach wenigen Minuten ist der kleine Stachelritter endlich frei und trippelt munter ins Gebüsch zurück. Mia und Noah klatschen sich fröhlich ab, weil sie gemeinsam so schnell geholfen haben."
+        ],
+        definitions: {
+          "Stachelkleid": "Als Stachelkleid bezeichnet man die vielen spitzen Stacheln auf dem Rücken eines Igels.",
+          "stumpfe": "Eine stumpfe Schere hat abgerundete Spitzen, damit man sich nicht so leicht verletzt.",
+          "Masche": "Eine Masche ist eine einzelne Öffnung oder Schlinge in einem Netz."
+        }
+      },
+      {
+        id: "alltag_backen",
+        category: "Alltag",
+        subcategory: "Backen mit Oma",
+        focus: "ch",
+        title: "Zimtduft in der kleinen Küche",
+        paragraphs: [
+          "Jeden Mittwoch nach der Schule besucht Ben seine Oma in ihrer gemütlichen Wohnung. Heute wollen sie gemeinsam frische Apfeltaschen aus knusprigem Blätterteig backen. Ben schält vorsichtig drei rote Äpfel und schneidet sie in winzige Würfel.",
+          "Danach mischt er Zucker, Zimt und ein paar Tropfen Zitronensaft in einer großen Schüssel. Oma rollt den Teig auf dem bemehlten Tisch aus und sticht mit einer Tasse runde Kreise aus. Ben verteilt die süße Füllung und klappt die Ränder ordentlich zusammen.",
+          "Während die Teigtaschen im heißen Ofen goldbraun backen, zieht ein herrlicher Duft durch die ganze Küche. Schon beim ersten Bissen knuspert der Teig herrlich und schmeckt einfach köstlich."
+        ],
+        definitions: {
+          "Blätterteig": "Blätterteig ist ein besonderer Teig aus vielen dünnen Schichten, der beim Backen ganz knusprig wird.",
+          "bemehlten": "Bemehlt bedeutet, dass etwas Mehl auf den Tisch gestreut wurde, damit der Teig nicht anklebt."
+        }
+      }
+    ];
+
+    /*************************************************************************
+     * 3. ANWENDUNGSZUSTAND (STATE) & SPEICHER
+     *************************************************************************/
+    let pausedForModal = false;
+    const STORAGE_KEY = "tandem-lesetrainer-v1";
+    const DEFAULT_WPM = 65; // Startwert Klasse 3, falls nicht gemessen werden kann
+
+    const state = {
+      nickname: "Sportler",
+      avatarKey: "fox",
+      wpm: DEFAULT_WPM,
+      wpmMeasured: false,
+      calAccuracy: null,     // Prozent oder null (nicht gemessen)
+      speechRate: 0.85,
+
+      // Zähler der Sitzung
+      soloWords: 0,          // vom Mikrofon/von Erwachsenen bewertete Wörter beim Allein-Lesen
+      soloCorrectFirst: 0,   // davon ohne Hilfe richtig
+      selfCorrections: 0,    // erst falsch, dann ohne Hilfe richtig
+      helpedCorrections: 0,  // nach Hilfe richtig (vom Mikrofon erkannt)
+      adultConfirmed: 0,     // nach Hilfe von Erwachsenen bestätigt
+      errors: 0,             // Wörter, bei denen die Hilfeleiter starten musste
+      errorHotspots: { sch: 0, ch: 0, qu: 0, st_sp: 0 },
+
+      // Einstellungen (werden gespeichert)
+      teacherFocus: "all",
+      sessionLimitMin: 15,
+      evalMode: "mic",
+      headphones: false,
+
+      sessionSeconds: 0,
+      sessionPromptShown: false,
+      sessionId: null,
+      sessionStarted: false,
+
+      selectedCategory: null,
+      currentTextObj: null,
+      words: [],
+      currentWordIdx: 0,
+      currentPass: 1,
+      isReading: false,
+      isSoloMode: false,
+      waitingForRepeat: false,
+      wrongAttempt: false,
+      helpStep: 0,
+      fourSecTimer: null,
+      paceTimer: null,
+      passStats: null,
+      passStartTime: 0,
+
+      calStartTime: 0,
+      calIdx: 0,
+      calMatched: 0,
+      calLastMatchTime: 0,
+      calRunning: false
+    };
+
+    // ----- Speicher (localStorage, nur auf diesem Gerät) -----
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const data = raw ? JSON.parse(raw) : null;
+        if (data && typeof data === "object") {
+          return { pin: data.pin || null, settings: data.settings || {}, sessions: Array.isArray(data.sessions) ? data.sessions : [] };
+        }
+      } catch (e) {}
+      return { pin: null, settings: {}, sessions: [] };
+    }
+
+    let store = loadStore();
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch (e) {}
+    }
+
+    function applySettingsFromStore() {
+      const s = store.settings || {};
+      if (s.teacherFocus) state.teacherFocus = s.teacherFocus;
+      if (s.sessionLimitMin) state.sessionLimitMin = Number(s.sessionLimitMin);
+      if (s.evalMode) state.evalMode = s.evalMode;
+      state.headphones = Boolean(s.headphones);
+    }
+
+    function saveSettings() {
+      store.settings = {
+        teacherFocus: state.teacherFocus,
+        sessionLimitMin: state.sessionLimitMin,
+        evalMode: state.evalMode,
+        headphones: state.headphones
+      };
+      saveStore();
+    }
+
+    function currentSessionRecord() {
+      if (!state.sessionId) return null;
+      let rec = store.sessions.find(s => s.id === state.sessionId);
+      if (!rec) {
+        rec = {
+          id: state.sessionId,
+          date: new Date().toISOString(),
+          nickname: state.nickname,
+          avatar: state.avatarKey,
+          texts: []
+        };
+        store.sessions.push(rec);
+      }
+      return rec;
+    }
+
+    // Schreibt die aktuellen Sitzungswerte in den Speicher
+    function persistSession() {
+      const rec = currentSessionRecord();
+      if (!rec) return;
+      rec.nickname = state.nickname;
+      rec.wpm = state.wpmMeasured ? state.wpm : null;
+      rec.calAccuracy = state.calAccuracy;
+      rec.soloAccuracy = soloAccuracy();
+      rec.soloWords = state.soloWords;
+      rec.selfCorrections = state.selfCorrections;
+      rec.helpedCorrections = state.helpedCorrections;
+      rec.adultConfirmed = state.adultConfirmed;
+      rec.errors = state.errors;
+      rec.hotspots = { ...state.errorHotspots };
+      rec.minutes = Math.round(state.sessionSeconds / 60);
+      saveStore();
+    }
+
+    function soloAccuracy() {
+      return state.soloWords > 0 ? Math.round((state.soloCorrectFirst / state.soloWords) * 100) : null;
+    }
+
+    applySettingsFromStore();
+
+    /*************************************************************************
+     * 4. WEB SPEECH API: DEUTSCHE STIMME (de-DE) & SPRACHERKENNUNG
+     *************************************************************************/
+    let selectedVoice = null;
+    let lastSpokenText = "";
+    let speakId = 0;          // jede Äußerung bekommt eine Nummer, damit abgebrochene Äußerungen keine Aktionen auslösen
+    let ttsSpeaking = false;
+    let ttsQuietUntil = 0;    // kurze Nachlaufzeit, in der das Mikrofon den Trainer noch hören könnte
+
+    function loadGermanVoice() {
+      if (!("speechSynthesis" in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      const deVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith("de"));
+      selectedVoice =
+        deVoices.find(v => /google|hedda|katja|amala|anna|petra/i.test(v.name)) ||
+        deVoices[0] ||
+        null;
+    }
+
+    if ("speechSynthesis" in window) {
+      loadGermanVoice();
+      window.speechSynthesis.onvoiceschanged = loadGermanVoice;
+    }
+
+    /**
+     * Gemeinsame Sprachausgabe. onEnd wird nur aufgerufen, wenn die Äußerung
+     * wirklich zu Ende gesprochen (und nicht durch eine neue abgebrochen) wurde.
+     */
+    function speakRaw(text, rate, pitch, onEnd) {
+      const myId = ++speakId;
+      if (!("speechSynthesis" in window)) {
+        if (onEnd) setTimeout(onEnd, 0);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const stage = document.getElementById("dock-avatar-stage");
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "de-DE";
+      if (selectedVoice) utterance.voice = selectedVoice;
+      utterance.rate = rate;
+      utterance.pitch = pitch;
+
+      ttsSpeaking = true;
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        if (myId !== speakId) return; // durch eine neuere Äußerung ersetzt
+        ttsSpeaking = false;
+        ttsQuietUntil = Date.now() + 1000;
+        stage.classList.remove("speaking");
+        discardHeardTokens();
+        if (onEnd) onEnd();
+      };
+      utterance.onstart = () => stage.classList.add("speaking");
+      utterance.onend = done;
+      utterance.onerror = done;
+      // Sicherheitsnetz: manche Browser melden das Ende nicht zuverlässig
+      setTimeout(done, 1500 + text.length * 140);
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        done();
+      }
+    }
+
+    function trainerSpeak(displayText, ttsOverride = null, onEndCallback = null) {
+      const bubble = document.getElementById("trainer-speech-text");
+      bubble.textContent = displayText;
+      lastSpokenText = ttsOverride || displayText;
+
+      // Phonetische Bereinigung: ‹sch› -> "schhh", ‹qu› -> "kw", ‹ch› -> "chhh" statt Buchstabennamen
+      const spoken = (ttsOverride || displayText)
+        .replace(/‹sch›/g, "schhh")
+        .replace(/‹qu›/g, "kw")
+        .replace(/‹ch›/g, "chhh")
+        .replace(/‹st›/g, "scht")
+        .replace(/‹sp›/g, "schp")
+        .replace(/‹st und sp›/g, "scht und schp");
+
+      speakRaw(spoken, Math.min(1.15, Math.max(0.7, state.speechRate + 0.05)), 1.08, onEndCallback);
+    }
+
+    // ----- Spracherkennung (Mikrofon) -----
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognitionAvailable = Boolean(SpeechRecognitionAPI);
+    let recognition = null;
+    let micActive = false;
+    let micIndicatorId = null;
+    let onSpeechResultHandler = null;
+
+    // Gehörte Wörter der laufenden Erkennungsrunde; "consumed" = bereits ausgewertet
+    const heard = { tokens: [], consumed: 0 };
+
+    function discardHeardTokens() {
+      heard.consumed = heard.tokens.length;
+    }
+
+    // Solange der Trainer über den Lautsprecher spricht, wird alles Gehörte verworfen,
+    // damit die App die Trainerstimme nicht für das Kind hält.
+    function echoGuardActive() {
+      if (state.headphones) return false;
+      return ttsSpeaking || Date.now() < ttsQuietUntil;
+    }
+
+    function setMicIndicator(text, listening) {
+      if (!micIndicatorId) return;
+      const indicator = document.getElementById(micIndicatorId);
+      if (!indicator) return;
+      indicator.classList.toggle("listening", Boolean(listening));
+      indicator.innerHTML = `<span class="mic-dot"></span><span>${text}</span>`;
+    }
+
+    function initSpeechRecognition() {
+      if (!recognitionAvailable) return false;
+      recognition = new SpeechRecognitionAPI();
+      recognition.lang = "de-DE";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        heard.tokens = [];
+        heard.consumed = 0;
+        if (micActive) setMicIndicator("Ich höre zu...", true);
+      };
+
+      recognition.onresult = (event) => {
+        let transcript = "";
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript + " ";
+        }
+        heard.tokens = transcript.split(/\s+/).map(cleanWord).filter(Boolean);
+        if (heard.consumed > heard.tokens.length) heard.consumed = heard.tokens.length;
+
+        if (echoGuardActive()) {
+          discardHeardTokens();
+          return;
+        }
+        if (onSpeechResultHandler) onSpeechResultHandler();
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          micActive = false;
+          setMicIndicator("Mikrofon nicht erlaubt", false);
+          trainerSpeak("Ich darf das Mikrofon nicht benutzen. Bitte sag deiner Lehrerin Bescheid.");
+        }
+      };
+
+      recognition.onend = () => {
+        // iPad/Safari beendet die Erkennung oft von selbst -> kurz warten, dann neu starten
+        if (!micActive) return;
+        setTimeout(() => {
+          if (!micActive) return;
+          try {
+            recognition.start();
+          } catch (e) {
+            setMicIndicator("Mikrofon pausiert – hier tippen", false);
+          }
+        }, 250);
+      };
+      return true;
+    }
+
+    function startMicrophone(indicatorId, handler) {
+      onSpeechResultHandler = handler;
+      micIndicatorId = indicatorId;
+
+      if (!recognition && !initSpeechRecognition()) {
+        setMicIndicator("Mikrofon nicht verfügbar", false);
+        return false;
+      }
+      micActive = true;
+      heard.tokens = [];
+      heard.consumed = 0;
+      try {
+        recognition.start();
+      } catch (e) {
+        // läuft bereits
+      }
+      setMicIndicator("Ich höre zu...", true);
+      return true;
+    }
+
+    function stopMicrophone() {
+      micActive = false;
+      onSpeechResultHandler = null;
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
+      setMicIndicator("Mikrofon aus", false);
+    }
+
+    // Antippen der Mikrofon-Anzeige startet die Erkennung neu (z. B. wenn Safari sie pausiert hat)
+    ["cal-mic-status", "read-mic-status"].forEach(id => {
+      document.getElementById(id).addEventListener("click", () => {
+        if (!micActive || !recognition) return;
+        try { recognition.stop(); } catch (e) {}
+      });
+    });
+
+    /*************************************************************************
+     * 5. HILFSFUNKTIONEN: WORTVERGLEICH
+     *************************************************************************/
+    function cleanWord(str) {
+      return String(str).toLowerCase().replace(/[.,!?;:„“"”'‚‘’()–\-]/g, "").trim();
+    }
+
+    function detectGrapheme(word) {
+      const w = word.toLowerCase();
+      if (w.includes("sch")) return "sch";
+      if (w.includes("qu")) return "qu";
+      if (w.includes("ch")) return "ch";
+      if (w.startsWith("st") || w.startsWith("sp")) return "st_sp";
+      return null;
+    }
+
+    function getFirstSyllable(word) {
+      const clean = word.replace(/[.,!?;:„“"()]/g, "");
+      const match = clean.match(/^[^aeiouäöüy]*[aeiouäöüy]+(?:[^aeiouäöüy](?=[^aeiouäöüy]))?/i);
+      return match ? match[0] : clean.slice(0, Math.ceil(clean.length / 2));
+    }
+
+    function levenshtein(a, b) {
+      const matrix = Array.from({ length: b.length + 1 }, (_, i) => [i]);
+      for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+      for (let i = 1; i <= b.length; i++) {
+        for (let j = 1; j <= a.length; j++) {
+          matrix[i][j] = b[i - 1] === a[j - 1]
+            ? matrix[i - 1][j - 1]
+            : Math.min(matrix[i - 1][j - 1] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j] + 1);
+        }
+      }
+      return matrix[b.length][a.length];
+    }
+
+    /**
+     * Vergleicht ein gehörtes Wort mit dem Zielwort.
+     * Kurze Wörter (bis 4 Buchstaben) müssen genau stimmen. Bei längeren Wörtern
+     * ist eine kleine Abweichung erlaubt (Erkennungsfehler), aber keine Teilwörter:
+     * "ein" zählt also nicht als "Stein".
+     */
+    function wordsMatch(tok, target) {
+      if (!tok || !target) return false;
+      if (tok === target) return true;
+      const n = target.length;
+      if (n < 5) return false;
+      const tol = n >= 8 ? 2 : 1;
+      if (Math.abs(tok.length - n) > tol) return false;
+      return levenshtein(tok, target) <= tol;
+    }
+
+    // Sucht das Zielwort in den gehörten Wörtern; zusammengesetzte Wörter werden
+    // von der Erkennung manchmal getrennt ("Sieger pokal") -> zwei Wörter zusammen prüfen.
+    function findInTokens(tokens, target, maxLook = tokens.length) {
+      const limit = Math.min(tokens.length, maxLook);
+      for (let i = 0; i < limit; i++) {
+        if (wordsMatch(tokens[i], target)) return i;
+        if (i + 1 < tokens.length && wordsMatch(tokens[i] + tokens[i + 1], target)) return i + 1;
+      }
+      return -1;
+    }
+
+    // Ähnlich, aber nicht gleich -> wahrscheinlich ein Lesefehler (z. B. "Stien" statt "Stein")
+    function isPlausibleMisread(tok, target) {
+      if (!tok || wordsMatch(tok, target)) return false;
+      if (tok[0] !== target[0]) return false;
+      return levenshtein(tok, target) <= Math.max(2, Math.floor(target.length / 2));
+    }
+
+    /*************************************************************************
+     * 6. INITIALISIERUNG: AVATARE, TIMER & NAVIGATION
+     *************************************************************************/
+    function renderAvatars() {
+      document.querySelectorAll(".avatar-preview").forEach(el => {
+        const key = el.getAttribute("data-preview");
+        el.innerHTML = AVATAR_SVGS[key].svg;
+      });
+      updateDockAvatar();
+    }
+
+    function updateDockAvatar() {
+      const av = AVATAR_SVGS[state.avatarKey];
+      document.getElementById("dock-avatar-stage").innerHTML = av.svg;
+      document.getElementById("trainer-name-label").textContent = av.name;
+    }
+
+    function showScreen(screenId) {
+      ["screen-welcome", "screen-calibration", "screen-topics", "screen-reading", "screen-goodbye"]
+        .forEach(id => document.getElementById(id).classList.add("hidden"));
+      document.getElementById(screenId).classList.remove("hidden");
+    }
+
+    // Sitzungs-Timer (läuft ab dem Aufwärm-Check)
+    setInterval(() => {
+      if (!state.sessionStarted) return;
+      state.sessionSeconds++;
+      const mins = String(Math.floor(state.sessionSeconds / 60)).padStart(2, "0");
+      const secs = String(state.sessionSeconds % 60).padStart(2, "0");
+      document.getElementById("badge-timer").textContent = `Zeit: ${mins}:${secs}`;
+      document.getElementById("teacher-time").textContent = `${Math.floor(state.sessionSeconds / 60)} Minuten`;
+
+      if (!state.sessionPromptShown && state.sessionSeconds >= state.sessionLimitMin * 60) {
+        state.sessionPromptShown = true;
+        const msg = `${state.nickname}, wir trainieren jetzt schon ${state.sessionLimitMin} Minuten! Möchtest du noch weitermachen oder für heute aufhören?`;
+        if (state.isReading) {
+          // Mitten im Lesen nicht dazwischenreden, nur anzeigen
+          document.getElementById("trainer-speech-text").textContent = msg;
+        } else {
+          trainerSpeak(msg);
+        }
+      }
+      if (state.sessionSeconds % 30 === 0) persistSession();
+    }, 1000);
+
+    document.querySelectorAll(".avatar-option").forEach(card => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".avatar-option").forEach(c => c.classList.remove("selected"));
+        card.classList.add("selected");
+        state.avatarKey = card.getAttribute("data-avatar");
+        updateDockAvatar();
+        trainerSpeak(`Klasse! Ich bin ${AVATAR_SVGS[state.avatarKey].name} und begleite dich beim Training.`);
+      });
+    });
+
+    document.getElementById("btn-replay-voice").addEventListener("click", () => {
+      if (state.isReading && !state.headphones) return; // nicht ins laufende Lesen hineinsprechen
+      if (lastSpokenText) trainerSpeak(document.getElementById("trainer-speech-text").textContent, lastSpokenText);
+    });
+
+    document.getElementById("btn-start-setup").addEventListener("click", () => {
+      const rawName = document.getElementById("input-nickname").value.trim();
+      state.nickname = rawName || "Sportler";
+      document.getElementById("badge-player").textContent = `Sportler: ${state.nickname}`;
+      state.sessionId = "s" + Date.now();
+      state.sessionStarted = true;
+      persistSession();
+
+      renderCalibrationText();
+      showScreen("screen-calibration");
+      const micNote = recognitionAvailable
+        ? "Klicke auf „Aufwärm-Text starten“ und lies den Text in deinem normalen Tempo vor."
+        : "Dieses Gerät kann leider nicht zuhören. Du kannst den Text trotzdem laut lesen.";
+      trainerSpeak(`Super, ${state.nickname}! Zuerst machen wir einen kurzen Aufwärm-Check. ${micNote}`);
+    });
+
+    /*************************************************************************
+     * 7. SCHRITT 2: AUFWÄRM-CHECK (TEMPO & GENAUIGKEIT)
+     *************************************************************************/
+    const CAL_TOKENS = CALIBRATION_TEXT.split(/\s+/);
+    const CAL_CLEAN = CAL_TOKENS.map(cleanWord);
+
+    function renderCalibrationText() {
+      const box = document.getElementById("calibration-text-box");
+      box.innerHTML = CAL_TOKENS
+        .map((w, i) => `<span class="word-token" id="cal-w-${i}">${w}</span>`)
+        .join(" ");
+      document.getElementById("cal-result-box").classList.add("hidden");
+      document.getElementById("btn-cal-start").classList.remove("hidden");
+      document.getElementById("btn-cal-finish").classList.add("hidden");
+    }
+
+    // Geht den Aufwärmtext der Reihe nach durch: jedes erkannte Wort wird grün,
+    // übersprungene Wörter werden als nicht erkannt markiert.
+    function handleCalibrationSpeech() {
+      if (!state.calRunning) return;
+      let progressed = true;
+      while (progressed && state.calIdx < CAL_CLEAN.length) {
+        progressed = false;
+        const win = heard.tokens.slice(heard.consumed);
+        if (!win.length) return;
+        // Bis zu 3 Wörter vorausschauen (Kind hat ein Wort ausgelassen oder es wurde nicht gehört)
+        for (let ahead = 0; ahead <= 3 && state.calIdx + ahead < CAL_CLEAN.length; ahead++) {
+          const pos = findInTokens(win, CAL_CLEAN[state.calIdx + ahead], 4);
+          if (pos >= 0) {
+            for (let k = 0; k < ahead; k++) {
+              const missEl = document.getElementById(`cal-w-${state.calIdx + k}`);
+              if (missEl) missEl.classList.add("missed-word");
+            }
+            state.calIdx += ahead;
+            const el = document.getElementById(`cal-w-${state.calIdx}`);
+            if (el) el.classList.add("done-word");
+            state.calMatched++;
+            state.calLastMatchTime = Date.now();
+            state.calIdx++;
+            heard.consumed += pos + 1;
+            progressed = true;
+            break;
+          }
+        }
+        // Wenn nichts passt, aber schon viele unpassende Wörter da sind: diese verwerfen
+        if (!progressed && win.length > 6) heard.consumed += win.length - 4;
+      }
+      if (state.calIdx >= CAL_CLEAN.length) finishCalibration();
+    }
+
+    document.getElementById("btn-cal-start").addEventListener("click", () => {
+      state.calIdx = 0;
+      state.calMatched = 0;
+      state.calLastMatchTime = 0;
+      state.calStartTime = 0;
+      document.querySelectorAll("#calibration-text-box .word-token").forEach(el => el.classList.remove("done-word", "missed-word"));
+      document.getElementById("btn-cal-start").classList.add("hidden");
+      document.getElementById("btn-cal-finish").classList.remove("hidden");
+      document.getElementById("cal-result-box").classList.add("hidden");
+
+      trainerSpeak("Alles klar, lies jetzt laut los!", null, () => {
+        state.calRunning = true;
+        state.calStartTime = Date.now();
+        if (!startMicrophone("cal-mic-status", handleCalibrationSpeech)) {
+          setFeedbackBox("cal-result-box", "Dieses Gerät kann leider nicht zuhören. Lies den Text trotzdem laut und klicke dann auf „Ich bin fertig mit Lesen“.");
+        }
+      });
+    });
+
+    document.getElementById("btn-cal-finish").addEventListener("click", finishCalibration);
+
+    function setFeedbackBox(id, html) {
+      const box = document.getElementById(id);
+      box.innerHTML = html;
+      box.classList.remove("hidden");
+    }
+
+    function finishCalibration() {
+      if (!state.calRunning && state.calStartTime === 0) return;
+      state.calRunning = false;
+      stopMicrophone();
+      document.getElementById("btn-cal-finish").classList.add("hidden");
+
+      const enoughData = state.calMatched >= 6 && state.calLastMatchTime > state.calStartTime;
+      let resultHtml;
+
+      if (enoughData) {
+        // Tempo = richtig erkannte Wörter pro Minute, gemessen bis zum letzten erkannten Wort
+        const elapsedMin = Math.max(0.1, (state.calLastMatchTime - state.calStartTime) / 60000);
+        state.wpm = Math.min(130, Math.max(30, Math.round(state.calMatched / elapsedMin)));
+        state.wpmMeasured = true;
+        // Genauigkeit = erkannte Wörter / Wörter bis zur Stelle, an der das Kind aufgehört hat
+        state.calAccuracy = Math.round((state.calMatched / Math.max(1, state.calIdx)) * 100);
+        // Nicht erkannte Wörter mit Mehrgraphem als Hinweis auf Schwerpunkte
+        for (let i = 0; i < state.calIdx; i++) {
+          const el = document.getElementById(`cal-w-${i}`);
+          if (el && !el.classList.contains("done-word")) {
+            el.classList.add("missed-word");
+            const g = detectGrapheme(CAL_CLEAN[i]);
+            if (g) state.errorHotspots[g]++;
+          }
+        }
+        state.speechRate = Number(Math.min(1.05, Math.max(0.72, 0.55 + (state.wpm / 220))).toFixed(2));
+        document.getElementById("badge-wpm").textContent = `Tempo: ${state.wpm} Wörter/Min`;
+        resultHtml =
+          `<span>Klasse gemacht, <strong>${escapeHtml(state.nickname)}</strong>! Ich habe ungefähr <strong>${state.wpm} Wörter pro Minute</strong> gehört. ` +
+          `Ich stelle mein Lesetempo darauf ein.</span>`;
+        trainerSpeak(`Stark, ${state.nickname}! Ich habe mir dein Tempo gemerkt. Such dir jetzt ein Thema aus!`);
+      } else {
+        state.wpmMeasured = false;
+        state.calAccuracy = null;
+        document.getElementById("badge-wpm").textContent = "Tempo: nicht gemessen";
+        resultHtml =
+          `<span>Ich konnte dich leider nicht gut genug hören, um dein Tempo zu messen. ` +
+          `Das ist nicht schlimm: Ich lese erst einmal in einem mittleren Tempo mit.</span>` +
+          `<button class="btn btn-secondary" id="btn-cal-retry" type="button">Nochmal versuchen</button>`;
+        trainerSpeak("Ich konnte dich nicht gut hören. Du kannst es nochmal versuchen oder einfach weitermachen.");
+      }
+
+      persistSession();
+      updateTeacherStats();
+      setFeedbackBox("cal-result-box", resultHtml + `<button class="btn" id="btn-to-topics" type="button">Thema auswählen</button>`);
+
+      const retry = document.getElementById("btn-cal-retry");
+      if (retry) retry.addEventListener("click", () => {
+        renderCalibrationText();
+        trainerSpeak("Neuer Versuch! Klicke auf „Aufwärm-Text starten“.");
+      });
+      document.getElementById("btn-to-topics").addEventListener("click", () => {
+        renderCategories();
+        showScreen("screen-topics");
+        trainerSpeak("Worüber möchtest du heute lesen? Tippe ein Thema an oder nutze das Suchfenster.");
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    /*************************************************************************
+     * 8. SCHRITT 3: THEMENAUSWAHL & SUCHFENSTER
+     *************************************************************************/
+    const CATEGORIES = ["Tiere", "Abenteuer", "Detektiv", "Hobby", "Freundschaft", "Alltag"];
+
+    function renderCategories(filterText = "") {
+      const grid = document.getElementById("topic-grid");
+      const breadcrumb = document.getElementById("topic-breadcrumb");
+      const heading = document.getElementById("topic-heading");
+      const query = filterText.toLowerCase().trim();
+
+      grid.innerHTML = "";
+
+      if (query.length > 0) {
+        breadcrumb.classList.remove("hidden");
+        heading.textContent = `Suchergebnisse für „${filterText}“`;
+        const matches = TEXT_LIBRARY.filter(t =>
+          t.category.toLowerCase().includes(query) ||
+          t.subcategory.toLowerCase().includes(query) ||
+          t.title.toLowerCase().includes(query)
+        );
+        if (matches.length === 0) {
+          grid.innerHTML = `<p>Kein passendes Thema gefunden. Probier ein anderes Wort wie Tiere, Fußball oder Detektiv.</p>`;
+          return;
+        }
+        matches.forEach(item => {
+          const card = document.createElement("div");
+          card.className = "topic-card";
+          card.innerHTML = `<small style="color:#2563eb;display:block;">${item.category}</small>${item.subcategory}`;
+          card.addEventListener("click", () => loadReadingText(item));
+          grid.appendChild(card);
+        });
+        return;
+      }
+
+      if (!state.selectedCategory) {
+        breadcrumb.classList.add("hidden");
+        heading.textContent = "Wähle ein Hauptthema aus";
+        CATEGORIES.forEach(cat => {
+          const card = document.createElement("div");
+          card.className = "topic-card";
+          card.textContent = cat;
+          card.addEventListener("click", () => {
+            state.selectedCategory = cat;
+            renderCategories();
+            trainerSpeak(`Prima! Welche Geschichte bei ${cat} gefällt dir am besten?`);
+          });
+          grid.appendChild(card);
+        });
+      } else {
+        breadcrumb.classList.remove("hidden");
+        heading.textContent = `Thema ${state.selectedCategory} – Wähle eine Geschichte`;
+        TEXT_LIBRARY.filter(t => t.category === state.selectedCategory).forEach(item => {
+          const card = document.createElement("div");
+          card.className = "topic-card";
+          card.textContent = item.subcategory;
+          card.addEventListener("click", () => loadReadingText(item));
+          grid.appendChild(card);
+        });
+      }
+    }
+
+    document.getElementById("input-topic-search").addEventListener("input", (e) => {
+      renderCategories(e.target.value);
+    });
+
+    document.getElementById("btn-back-categories").addEventListener("click", () => {
+      state.selectedCategory = null;
+      document.getElementById("input-topic-search").value = "";
+      renderCategories();
+    });
+
+    /*************************************************************************
+     * 9. TANDEM-LESEN, ALLEIN-LESEN, 4-SEKUNDEN-REGEL & HILFELEITER
+     *
+     * Gemeinsames Lesen (Tandem):
+     *   - ohne Kopfhörer: Der Trainer führt im Tempo des Kindes, das Mikrofon ist aus
+     *     (sonst würde es die Trainerstimme hören). Es wird nichts bewertet.
+     *   - mit Kopfhörern: Das Mikrofon hört zu, die Markierung folgt dem Kind.
+     * Allein-Lesen: Das Kind liest, der Trainer schweigt und hilft nur bei Bedarf.
+     *   Bewertet wird per Mikrofon oder durch Erwachsene (Einstellung).
+     * Durchgang 1–2 starten im Tandem, 3–4 im Allein-Lesen.
+     *************************************************************************/
+    function useManualEval() {
+      return state.evalMode === "manual" || !recognitionAvailable;
+    }
+
+    // Wird das Kind gerade bewertet?
+    function isEvaluating() {
+      if (state.isSoloMode) return true;
+      return state.headphones && !useManualEval();
+    }
+
+    // Soll das Mikrofon gerade zuhören?
+    function micShouldListen() {
+      return state.isReading && isEvaluating() && !useManualEval();
+    }
+
+    function loadReadingText(textObj) {
+      clearTimers();
+      state.currentTextObj = textObj;
+      state.currentPass = 1;
+      state.currentWordIdx = 0;
+      state.isReading = false;
+      state.isSoloMode = false;
+      state.helpStep = 0;
+
+      document.getElementById("reading-topic-badge").textContent = `${textObj.category} – ${textObj.subcategory}`;
+      document.getElementById("reading-title").textContent = textObj.title;
+      document.getElementById("pass-summary-card").classList.add("hidden");
+      document.getElementById("btn-tandem-start").classList.remove("hidden");
+      hideReadingButtons();
+
+      for (let i = 1; i <= 4; i++) {
+        const slot = document.getElementById(`pass-${i}`);
+        slot.classList.remove("completed");
+        slot.textContent = String(i);
+      }
+
+      const rec = currentSessionRecord();
+      if (rec) {
+        rec.texts.push({ id: textObj.id, title: textObj.title, passes: [] });
+        saveStore();
+      }
+
+      buildWordTokens(textObj);
+      updateStartButtonLabel();
+      showScreen("screen-reading");
+      setFeedback(`Klicke auf „${startLabel()}“, wenn du bereit bist.`);
+      trainerSpeak(
+        `Wir lesen jetzt „${textObj.title}“. Wir starten mit Durchgang 1. Bist du bereit? Klicke oben auf „${startLabel()}“.`
+      );
+    }
+
+    function plannedSoloForPass(pass) {
+      return pass >= 3;
+    }
+
+    function startLabel() {
+      return plannedSoloForPass(state.currentPass) ? "Allein lesen starten" : "Gemeinsames Lesen starten";
+    }
+
+    function updateStartButtonLabel() {
+      document.getElementById("btn-tandem-start").textContent = startLabel();
+    }
+
+    function hideReadingButtons() {
+      ["btn-solo-toggle", "btn-repeat-word", "btn-manual-ok", "btn-manual-help"].forEach(id =>
+        document.getElementById(id).classList.add("hidden")
+      );
+    }
+
+    function buildWordTokens(textObj) {
+      const surface = document.getElementById("main-reading-surface");
+      surface.innerHTML = "";
+      state.words = [];
+
+      textObj.paragraphs.forEach((para, pIdx) => {
+        const pEl = document.createElement("p");
+        pEl.className = "reading-paragraph";
+
+        para.split(/\s+/).forEach(raw => {
+          const idx = state.words.length;
+          const clean = cleanWord(raw);
+          const grapheme = detectGrapheme(clean);
+          const defKey = raw.replace(/[.,!?;:„“"()]/g, "");
+          const hasDef = Boolean(textObj.definitions && textObj.definitions[defKey]);
+
+          state.words.push({ text: raw, clean, paragraphIndex: pIdx, grapheme, hasDef });
+
+          const span = document.createElement("span");
+          span.className = "word-token" + (hasDef ? " has-def" : "");
+          span.id = `read-w-${idx}`;
+          span.innerHTML = formatGraphemeHighlight(raw);
+          if (hasDef) span.addEventListener("click", () => openQuestionPortal(defKey));
+
+          pEl.appendChild(span);
+          pEl.appendChild(document.createTextNode(" "));
+        });
+
+        surface.appendChild(pEl);
+      });
+    }
+
+    function formatGraphemeHighlight(word) {
+      return word.replace(/(sch|qu|ch)/i, '<span class="grapheme-mark">$1</span>');
+    }
+
+    document.getElementById("btn-tandem-start").addEventListener("click", () => {
+      document.getElementById("btn-tandem-start").classList.add("hidden");
+      document.getElementById("pass-summary-card").classList.add("hidden");
+      const cdBox = document.getElementById("countdown-display");
+      cdBox.classList.remove("hidden");
+      cdBox.textContent = "Eins, zwei, drei – los!";
+
+      trainerSpeak("Bist du bereit? Eins, zwei, drei – los!", null, () => {
+        cdBox.classList.add("hidden");
+        startPass();
+      });
+    });
+
+    function startPass() {
+      state.isReading = true;
+      state.isSoloMode = plannedSoloForPass(state.currentPass);
+      state.currentWordIdx = 0;
+      state.helpStep = 0;
+      state.waitingForRepeat = false;
+      state.wrongAttempt = false;
+      state.passStartTime = Date.now();
+      state.passStats = { words: 0, correctFirst: 0, selfCorrections: 0, helped: 0, adult: 0, errors: 0, soloUsed: false, tandemUsed: false };
+
+      state.words.forEach((_, idx) => {
+        const el = document.getElementById(`read-w-${idx}`);
+        if (el) el.classList.remove("active-word", "done-word", "error-word");
+      });
+
+      document.getElementById("btn-solo-toggle").classList.remove("hidden");
+      applyReadingMode(true);
+      advanceToWord(0);
+    }
+
+    // Schaltet Mikrofon, Knöpfe und Hinweise passend zum Modus
+    function applyReadingMode(initial = false) {
+      updateSoloButtonLabel();
+      if (state.isSoloMode) state.passStats.soloUsed = true; else state.passStats.tandemUsed = true;
+
+      if (micShouldListen()) {
+        if (!micActive) startMicrophone("read-mic-status", handleChildReadingSpeech);
+      } else if (micActive) {
+        stopMicrophone();
+      }
+      if (!micShouldListen()) {
+        micIndicatorId = "read-mic-status";
+        setMicIndicator(useManualEval() && isEvaluating() ? "Erwachsene bewerten" : "Mikrofon aus", false);
+      }
+
+      const manualVisible = state.isReading && isEvaluating() && useManualEval();
+      document.getElementById("btn-manual-ok").classList.toggle("hidden", !manualVisible);
+      document.getElementById("btn-manual-help").classList.toggle("hidden", !manualVisible);
+
+      let msg;
+      if (state.isSoloMode) {
+        msg = useManualEval()
+          ? "Allein-Lesen: Du liest laut. Ein Erwachsener tippt bei jedem Wort auf „Richtig gelesen“ oder auf „Hilfe“."
+          : "Allein-Lesen: Du liest laut, ich höre leise zu und helfe dir nur, wenn du nicht weiterkommst.";
+      } else if (isEvaluating()) {
+        msg = "Gemeinsames Lesen: Wir lesen zusammen. Ich höre dir zu und warte auf dich.";
+      } else {
+        msg = "Gemeinsames Lesen: Lies mit mir im Takt. Ich gebe das Tempo vor.";
+      }
+      setFeedback(msg);
+      if (!initial) {
+        clearTimers();
+        advanceToWord(state.currentWordIdx);
+      }
+    }
+
+    document.getElementById("btn-solo-toggle").addEventListener("click", () => {
+      if (!state.isReading) return;
+      state.isSoloMode = !state.isSoloMode;
+      if ("speechSynthesis" in window) { speakId++; window.speechSynthesis.cancel(); ttsSpeaking = false; }
+      state.helpStep = 0;
+      state.waitingForRepeat = false;
+      document.getElementById("reading-feedback-bar").classList.remove("help-active");
+      document.getElementById("btn-repeat-word").classList.add("hidden");
+      const el = document.getElementById(`read-w-${state.currentWordIdx}`);
+      if (el) el.classList.remove("error-word");
+      applyReadingMode();
+    });
+
+    function updateSoloButtonLabel() {
+      document.getElementById("btn-solo-toggle").textContent =
+        state.isSoloMode ? "Trainer liest wieder mit" : "Ich lese allein weiter";
+    }
+
+    function advanceToWord(idx) {
+      clearTimers();
+      if (!state.isReading || pausedForModal) return;
+
+      if (idx >= state.words.length) {
+        markDone(state.words.length - 1);
+        completeCurrentPass();
+        return;
+      }
+
+      // Alle Wörter vor idx als gelesen, ab idx als offen darstellen
+      state.words.forEach((_, i) => {
+        const el = document.getElementById(`read-w-${i}`);
+        if (!el) return;
+        el.classList.remove("active-word");
+        if (i < idx) el.classList.add("done-word"); else el.classList.remove("done-word");
+      });
+
+      state.currentWordIdx = idx;
+      state.helpStep = 0;
+      state.waitingForRepeat = false;
+      state.wrongAttempt = false;
+      document.getElementById("btn-repeat-word").classList.add("hidden");
+      document.getElementById("reading-feedback-bar").classList.remove("help-active");
+
+      const currentEl = document.getElementById(`read-w-${idx}`);
+      if (currentEl) {
+        currentEl.classList.remove("error-word");
+        currentEl.classList.add("active-word");
+        currentEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      if (!state.isSoloMode) {
+        speakCurrentWord();
+      }
+      if (isEvaluating() && !useManualEval()) {
+        startFourSecondWatchdog();
+      }
+    }
+
+    function markDone(idx) {
+      const el = document.getElementById(`read-w-${idx}`);
+      if (el) { el.classList.remove("active-word"); el.classList.add("done-word"); }
+    }
+
+    // Trainer spricht das aktuelle Wort. Ohne Bewertung (Tandem ohne Kopfhörer) gibt er
+    // damit das Tempo vor und geht nach dem Wort selbst weiter.
+    function speakCurrentWord() {
+      const wordObj = state.words[state.currentWordIdx];
+      if (!wordObj) return;
+      const pacing = !isEvaluating();
+      const idx = state.currentWordIdx;
+      const msPerWord = Math.round(60000 / state.wpm);
+      const startedAt = Date.now();
+
+      speakRaw(wordObj.clean, state.speechRate, 1.05, () => {
+        if (!pacing || !state.isReading || state.currentWordIdx !== idx || isEvaluating()) return;
+        // Pause so wählen, dass ungefähr das Tempo des Kindes entsteht; am Satzende etwas länger
+        const spent = Date.now() - startedAt;
+        const sentenceEnd = /[.!?]$/.test(wordObj.text) ? 450 : 0;
+        const wait = Math.max(120, msPerWord - spent) + sentenceEnd;
+        state.paceTimer = setTimeout(() => {
+          if (state.isReading && state.currentWordIdx === idx && !isEvaluating()) advanceToWord(idx + 1);
+        }, wait);
+      });
+    }
+
+    // 4-Sekunden-Regel: Warten auf das Wort (und ggf. Selbstkorrektur), bevor die Hilfeleiter startet
+    function startFourSecondWatchdog() {
+      if (state.fourSecTimer) clearTimeout(state.fourSecTimer);
+      const baseMsPerWord = Math.round((60 / state.wpm) * 1000);
+      // Im Tandem mit Kopfhörern läuft zusätzlich die Trainerstimme -> etwas mehr Zeit
+      const extra = state.isSoloMode ? 0 : 800;
+      state.fourSecTimer = setTimeout(() => {
+        if (!state.isReading || !isEvaluating()) return;
+        triggerGraduatedHelp();
+      }, Math.max(4000, baseMsPerWord + 2600) + extra);
+    }
+
+    function handleChildReadingSpeech() {
+      if (!micShouldListen()) return;
+      let guard = 0;
+      while (guard++ < 20) {
+        const target = state.words[state.currentWordIdx];
+        if (!target) return;
+        const win = heard.tokens.slice(heard.consumed);
+        if (!win.length) return;
+
+        let pos = findInTokens(win, target.clean, 5);
+        let skippedShort = false;
+
+        // Kurze Wörter ("im", "der") überhört die Erkennung oft. Wenn das nächste,
+        // längere Wort sicher erkannt wurde, gilt das kurze Wort als gelesen (ohne Wertung).
+        if (pos < 0 && target.clean.length <= 3) {
+          const next = state.words[state.currentWordIdx + 1];
+          if (next && next.clean.length >= 4) {
+            const p2 = findInTokens(win, next.clean, 5);
+            if (p2 >= 0) { pos = p2; skippedShort = true; }
+          }
+        }
+
+        if (pos < 0) {
+          if (win.some(t => isPlausibleMisread(t, target.clean))) state.wrongAttempt = true;
+          // Sehr viele unpassende Wörter -> ältere verwerfen, damit der Puffer nicht wächst
+          if (win.length > 8) heard.consumed += win.length - 5;
+          return;
+        }
+
+        if (win.slice(0, pos).some(t => isPlausibleMisread(t, target.clean))) state.wrongAttempt = true;
+        heard.consumed += pos + 1;
+
+        if (skippedShort) {
+          // kurzes Wort überspringen, ohne es zu zählen
+          state.currentWordIdx++;
+          state.wrongAttempt = false;
+        }
+        onWordRead(false);
+      }
+    }
+
+    // Ein Wort wurde (vom Mikrofon oder von Erwachsenen) als richtig gelesen erkannt
+    function onWordRead(byAdult) {
+      const target = state.words[state.currentWordIdx];
+      if (!target) return;
+      const afterHelp = state.helpStep > 0 || state.waitingForRepeat;
+
+      if (afterHelp) {
+        if (byAdult) { state.adultConfirmed++; state.passStats.adult++; }
+        else { state.helpedCorrections++; state.passStats.helped++; }
+        const gText = target.grapheme ? ` Du hast ‹${displayGrapheme(target.grapheme)}› gut gelesen!` : "";
+        const msg = `Genau richtig!${gText} Wir lesen den Satz noch einmal von vorne.`;
+        setFeedback(msg);
+        updateTeacherStats();
+        const sentenceStart = findSentenceStart(state.currentWordIdx);
+        clearTimers();
+        state.helpStep = 0;
+        state.waitingForRepeat = false;
+        document.getElementById("btn-repeat-word").classList.add("hidden");
+        document.getElementById("reading-feedback-bar").classList.remove("help-active");
+        // Kurz sprechen, dann weiter (Mikrofon-Echo wird währenddessen verworfen)
+        trainerSpeak(msg, null, () => {
+          if (state.isReading) advanceToWord(sentenceStart);
+        });
+        return;
+      }
+
+      // ohne Hilfe richtig
+      if (isEvaluating()) {
+        state.passStats.words++;
+        state.passStats.correctFirst++;
+        if (state.isSoloMode) { state.soloWords++; state.soloCorrectFirst++; }
+        if (state.wrongAttempt && !byAdult) {
+          state.selfCorrections++;
+          state.passStats.selfCorrections++;
+          setFeedback(`Super, ${state.nickname}! Du hast dich selbst verbessert.`);
+        } else if (target.grapheme && Math.random() < 0.2) {
+          setFeedback(`Stark! Du hast ‹${displayGrapheme(target.grapheme)}› in „${target.clean}“ als Einheit gelesen.`);
+        }
+        updateTeacherStats();
+      }
+      advanceToWord(state.currentWordIdx + 1);
+    }
+
+    function displayGrapheme(g) {
+      return g === "st_sp" ? "st/sp" : g;
+    }
+
+    // Abgestufte Hilfen (Hilfeleiter: 1. Einheit -> 2. Silbe -> 3. Ganzes Wort)
+    function triggerGraduatedHelp() {
+      clearTimers();
+      if (!state.isReading || pausedForModal) return;
+      const targetObj = state.words[state.currentWordIdx];
+      if (!targetObj) return;
+
+      const el = document.getElementById(`read-w-${state.currentWordIdx}`);
+      if (el) el.classList.add("error-word");
+
+      state.helpStep++;
+      if (state.helpStep === 1) {
+        state.errors++;
+        state.passStats.errors++;
+        state.passStats.words++;
+        if (state.isSoloMode) state.soloWords++;
+        if (targetObj.grapheme) state.errorHotspots[targetObj.grapheme]++;
+        updateTeacherStats();
+      }
+
+      document.getElementById("reading-feedback-bar").classList.add("help-active");
+      const auto = !useManualEval();
+      if (auto) document.getElementById("btn-repeat-word").classList.remove("hidden");
+      const nextStep = () => {
+        if (auto && state.isReading && state.helpStep > 0 && state.helpStep < 3) {
+          state.fourSecTimer = setTimeout(() => triggerGraduatedHelp(), 4500);
+        }
+      };
+
+      if (state.helpStep === 1) {
+        const unitHint = targetObj.grapheme
+          ? `Schau genau hin, ‹${displayGrapheme(targetObj.grapheme)}› gehört zusammen. Versuch das Wort noch einmal.`
+          : `Schau dir den Anfang von dem Wort genau an und lies es Laut für Laut.`;
+        setFeedback(unitHint, true);
+        trainerSpeak(unitHint, null, nextStep);
+      } else if (state.helpStep === 2) {
+        const syl = getFirstSyllable(targetObj.clean);
+        const sylMsg = `Wir teilen das Wort. Sprich mir die erste Silbe nach: ${syl}.`;
+        setFeedback(sylMsg, true);
+        trainerSpeak(sylMsg, null, nextStep);
+      } else {
+        state.helpStep = 3;
+        state.waitingForRepeat = true;
+        const fullMsg = `Das ist ein schwieriges Wort, wir schaffen das zusammen. Es heißt: ${targetObj.clean}. Sprich es mir nach.`;
+        setFeedback(fullMsg, true);
+        trainerSpeak(fullMsg);
+      }
+    }
+
+    // Erwachsene bestätigen: Kind hat das Wort nach der Hilfe richtig gesagt
+    document.getElementById("btn-repeat-word").addEventListener("click", () => {
+      if (!state.isReading) return;
+      if (state.helpStep === 0) state.helpStep = 1;
+      onWordRead(true);
+    });
+
+    // Manuelle Bewertung durch Erwachsene
+    document.getElementById("btn-manual-ok").addEventListener("click", () => {
+      if (!state.isReading) return;
+      onWordRead(true);
+    });
+    document.getElementById("btn-manual-help").addEventListener("click", () => {
+      if (!state.isReading || state.helpStep >= 3) return;
+      triggerGraduatedHelp();
+    });
+
+    function findSentenceStart(idx) {
+      for (let i = idx - 1; i >= 0; i--) {
+        if (/[.!?]$/.test(state.words[i].text)) return i + 1;
+      }
+      return 0;
+    }
+
+    function clearTimers() {
+      if (state.fourSecTimer) clearTimeout(state.fourSecTimer);
+      if (state.paceTimer) clearTimeout(state.paceTimer);
+      state.fourSecTimer = null;
+      state.paceTimer = null;
+    }
+
+    function setFeedback(text, isHelp = false) {
+      const bar = document.getElementById("reading-feedback-bar");
+      document.getElementById("reading-feedback-text").textContent = text;
+      if (!isHelp) bar.classList.remove("help-active");
+    }
+
+    /*************************************************************************
+     * 10. ABSCHLUSS EINES DURCHGANGS & ABSCHLUSSREFLEXION NACH 4 DURCHGÄNGEN
+     *************************************************************************/
+    function completeCurrentPass() {
+      clearTimers();
+      state.isReading = false;
+      stopMicrophone();
+      hideReadingButtons();
+
+      const ps = state.passStats;
+      const evaluated = ps.words > 0;
+      const mode = ps.soloUsed && ps.tandemUsed ? "gemischt" : (ps.soloUsed ? "allein" : "tandem");
+
+      // Durchgang speichern
+      const rec = currentSessionRecord();
+      if (rec && rec.texts.length) {
+        rec.texts[rec.texts.length - 1].passes.push({
+          pass: state.currentPass,
+          mode,
+          evaluation: evaluated ? (useManualEval() ? "Erwachsene" : "Mikrofon") : "keine",
+          words: ps.words,
+          correctFirst: ps.correctFirst,
+          selfCorrections: ps.selfCorrections,
+          helped: ps.helped,
+          adult: ps.adult,
+          errors: ps.errors,
+          seconds: Math.round((Date.now() - state.passStartTime) / 1000)
+        });
+      }
+      persistSession();
+
+      const slot = document.getElementById(`pass-${state.currentPass}`);
+      if (slot) {
+        slot.classList.add("completed");
+        slot.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+      }
+
+      const summaryCard = document.getElementById("pass-summary-card");
+      const summaryTitle = document.getElementById("summary-title");
+      const summaryBody = document.getElementById("summary-body");
+      const btnNextPass = document.getElementById("btn-next-pass");
+      const btnContinue = document.getElementById("btn-continue-new-text");
+      const btnFinish = document.getElementById("btn-finish-today");
+      summaryCard.classList.remove("hidden");
+
+      const focusGrapheme = state.currentTextObj.focus === "st_sp" ? "st und sp" : state.currentTextObj.focus;
+
+      // Rückmeldung nur zu dem, was wirklich beobachtet wurde
+      let observed;
+      if (!evaluated) {
+        observed = `Du hast gut mit mir im Takt gelesen.`;
+      } else if (ps.errors === 0) {
+        observed = `Du hast alle Wörter ohne Hilfe geschafft.`;
+      } else {
+        observed = `Bei ${ps.errors} ${ps.errors === 1 ? "Wort" : "Wörtern"} habe ich dir geholfen, und du hast weitergemacht.`;
+      }
+      if (ps.selfCorrections > 0) {
+        observed += ` ${ps.selfCorrections}-mal hast du dich selbst verbessert. Das machen gute Leser so!`;
+      }
+
+      if (state.currentPass < 4) {
+        summaryTitle.textContent = `Durchgang ${state.currentPass} von 4 geschafft!`;
+        const nextIsSolo = plannedSoloForPass(state.currentPass + 1);
+        const nextHint = nextIsSolo && !plannedSoloForPass(state.currentPass)
+          ? " Im nächsten Durchgang liest du allein, und ich höre zu."
+          : " Im nächsten Durchgang wirst du noch flüssiger.";
+        const praise = `Stark gemacht, ${state.nickname}! ${observed}${nextHint}`;
+        summaryBody.textContent = praise;
+        btnNextPass.classList.remove("hidden");
+        btnNextPass.textContent = `Durchgang ${state.currentPass + 1} starten`;
+        btnContinue.classList.add("hidden");
+        btnFinish.classList.add("hidden");
+        trainerSpeak(praise);
+      } else {
+        summaryTitle.textContent = "Alle 4 Durchgänge im Lesepass geschafft!";
+        const hotspot = topHotspot();
+        const nextGoal = hotspot
+          ? `Beim nächsten Text üben wir besonders Wörter mit ‹${displayGrapheme(hotspot)}›.`
+          : `Beim nächsten Text achten wir darauf, lange Wörter ruhig in Silben zu gliedern.`;
+        const reflection = `Du hast den Text viermal gelesen und dabei Wörter mit ‹${focusGrapheme}› geübt. ${observed} ${nextGoal}`;
+        summaryBody.textContent = reflection;
+        btnNextPass.classList.add("hidden");
+        btnContinue.classList.remove("hidden");
+        btnFinish.classList.remove("hidden");
+        trainerSpeak(reflection);
+      }
+    }
+
+    function topHotspot() {
+      const sorted = Object.entries(state.errorHotspots).sort((a, b) => b[1] - a[1]);
+      return sorted[0][1] > 0 ? sorted[0][0] : null;
+    }
+
+    document.getElementById("btn-next-pass").addEventListener("click", () => {
+      state.currentPass++;
+      document.getElementById("pass-summary-card").classList.add("hidden");
+      updateStartButtonLabel();
+      document.getElementById("btn-tandem-start").classList.remove("hidden");
+      setFeedback(`Klicke auf „${startLabel()}“, wenn du bereit bist.`);
+      trainerSpeak(`Auf geht es zu Durchgang ${state.currentPass}! Klicke oben auf „${startLabel()}“.`);
+    });
+
+    // Nächster Text passend zum Förderschwerpunkt bzw. Fehlerprofil
+    document.getElementById("btn-continue-new-text").addEventListener("click", () => {
+      const topFocus = state.teacherFocus !== "all" ? state.teacherFocus : topHotspot();
+      const candidates = TEXT_LIBRARY.filter(t => t.id !== state.currentTextObj.id);
+      const nextText = candidates.find(t => t.focus === topFocus) || candidates[Math.floor(Math.random() * candidates.length)];
+      loadReadingText(nextText);
+    });
+
+    document.getElementById("btn-finish-today").addEventListener("click", () => {
+      persistSession();
+      const corr = state.selfCorrections > 0 ? ` Du hast dich ${state.selfCorrections}-mal selbst verbessert.` : "";
+      const bye = `Tschüss ${state.nickname}! Du hast heute toll trainiert und deinen Lesepass gefüllt.${corr} Bis zum nächsten Mal!`;
+      document.getElementById("goodbye-text").textContent = bye;
+      showScreen("screen-goodbye");
+      trainerSpeak(bye);
+    });
+
+    document.getElementById("btn-restart-session").addEventListener("click", () => {
+      state.selectedCategory = null;
+      renderCategories();
+      showScreen("screen-topics");
+      trainerSpeak(`Willkommen zurück, ${state.nickname}! Welches Thema nehmen wir als Nächstes?`);
+    });
+
+    /*************************************************************************
+     * 11. FRAGEPORTAL (?) FÜR UNBEKANNTE WÖRTER
+     *************************************************************************/
+
+    function pauseReadingForModal() {
+      if (!state.isReading) return;
+      pausedForModal = true;
+      clearTimers();
+      if ("speechSynthesis" in window) { speakId++; window.speechSynthesis.cancel(); ttsSpeaking = false; }
+      if (micActive) stopMicrophone();
+    }
+
+    function resumeReadingAfterModal() {
+      if (!pausedForModal) return;
+      pausedForModal = false;
+      if (!state.isReading) return;
+      setTimeout(() => {
+        if (!state.isReading) return;
+        applyReadingMode();
+      }, 0);
+    }
+
+    function openQuestionPortal(preselectedWord = null) {
+      pauseReadingForModal();
+      const modal = document.getElementById("modal-question");
+      const list = document.getElementById("question-word-list");
+      const answerBox = document.getElementById("question-answer-box");
+      list.innerHTML = "";
+      answerBox.classList.add("hidden");
+
+      const defs = state.currentTextObj?.definitions || {};
+      Object.keys(defs).forEach(word => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "word-chip";
+        chip.textContent = word;
+        chip.addEventListener("click", () => showWordExplanation(word, defs[word]));
+        list.appendChild(chip);
+      });
+
+      modal.classList.remove("hidden");
+      if (preselectedWord && defs[preselectedWord]) {
+        showWordExplanation(preselectedWord, defs[preselectedWord]);
+      } else {
+        trainerSpeak("Welches Wort soll ich dir erklären? Tippe es einfach an.");
+      }
+    }
+
+    function showWordExplanation(word, explanation) {
+      const answerBox = document.getElementById("question-answer-box");
+      answerBox.textContent = explanation;
+      answerBox.classList.remove("hidden");
+      trainerSpeak(explanation);
+    }
+
+    document.getElementById("btn-question-portal").addEventListener("click", () => openQuestionPortal());
+    document.getElementById("btn-close-question").addEventListener("click", () => {
+      document.getElementById("modal-question").classList.add("hidden");
+      if (state.isReading) {
+        trainerSpeak("Alles klar, machen wir weiter!", null, resumeReadingAfterModal);
+      } else {
+        trainerSpeak("Alles klar!");
+      }
+    });
+
+    /*************************************************************************
+     * 12. LEHRKRAFT-ANSICHT (MIT PIN)
+     *************************************************************************/
+    function updateTeacherStats() {
+      document.getElementById("teacher-nickname").textContent = state.sessionStarted ? state.nickname : "–";
+      document.getElementById("teacher-wpm").textContent = state.wpmMeasured
+        ? `ca. ${state.wpm} Wörter pro Minute`
+        : `Nicht gemessen (Trainer liest mit ${DEFAULT_WPM} Wörtern pro Minute)`;
+      document.getElementById("teacher-cal-accuracy").textContent =
+        state.calAccuracy !== null ? `ca. ${state.calAccuracy} %` : "Nicht gemessen";
+      const acc = soloAccuracy();
+      document.getElementById("teacher-accuracy").textContent =
+        acc !== null ? `ca. ${acc} % (${state.soloCorrectFirst} von ${state.soloWords} Wörtern)` : "Noch nicht allein gelesen";
+      document.getElementById("teacher-selfcorr").textContent = String(state.selfCorrections);
+      document.getElementById("teacher-helped").textContent = String(state.helpedCorrections);
+      document.getElementById("teacher-adult").textContent = String(state.adultConfirmed);
+      document.getElementById("teacher-errors").textContent = String(state.errors);
+      document.getElementById("teacher-hotspots").textContent = formatHotspots(state.errorHotspots);
+    }
+
+    function formatHotspots(h) {
+      const list = Object.entries(h || {})
+        .filter(([, count]) => count > 0)
+        .sort((a, b) => b[1] - a[1])
+        .map(([key, count]) => `${displayGrapheme(key)} (${count}x)`);
+      return list.length ? list.join(", ") : "Keine Auffälligkeiten";
+    }
+
+    function renderHistory() {
+      const box = document.getElementById("teacher-history");
+      const sessions = [...store.sessions].sort((a, b) => (a.date < b.date ? 1 : -1));
+      if (!sessions.length) {
+        box.innerHTML = "<p class='small-note'>Noch keine Sitzungen gespeichert.</p>";
+        return;
+      }
+      const rows = sessions.map(s => {
+        const d = new Date(s.date);
+        const date = d.toLocaleDateString("de-DE") + " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+        const passes = (s.texts || []).reduce((n, t) => n + (t.passes || []).length, 0);
+        const texts = (s.texts || []).map(t => escapeHtml(t.title)).join("<br>") || "–";
+        return `<tr>
+          <td>${date}</td>
+          <td>${escapeHtml(s.nickname || "")}</td>
+          <td>${s.wpm ? s.wpm : "–"}</td>
+          <td>${s.soloAccuracy !== null && s.soloAccuracy !== undefined ? s.soloAccuracy + " %" : "–"}</td>
+          <td>${texts}<br><small>${passes} Durchgänge</small></td>
+          <td>${s.selfCorrections || 0} / ${s.helpedCorrections || 0} / ${s.adultConfirmed || 0}</td>
+          <td>${s.errors || 0}</td>
+          <td>${escapeHtml(formatHotspots(s.hotspots))}</td>
+        </tr>`;
+      }).join("");
+      box.innerHTML = `<table class="history-table">
+        <thead><tr>
+          <th>Datum</th><th>Kind</th><th>Tempo</th><th>Genauigkeit allein</th><th>Texte</th>
+          <th>Selbstkorr. / nach Hilfe / bestätigt</th><th>Hilfeleiter</th><th>Schwerpunkte</th>
+        </tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function exportCsv() {
+      const header = ["Datum", "Kind", "Text", "Durchgang", "Modus", "Bewertung", "bewertete Wörter", "ohne Hilfe richtig",
+        "Selbstkorrekturen", "nach Hilfe richtig", "von Erwachsenen bestätigt", "Hilfeleiter", "Sekunden",
+        "Tempo (Wörter/Min)", "Genauigkeit Aufwärm-Check (%)", "Schwerpunkte"];
+      const lines = [header];
+      store.sessions.forEach(s => {
+        const base = [new Date(s.date).toLocaleString("de-DE"), s.nickname || ""];
+        const tail = [s.wpm ?? "", s.calAccuracy ?? "", formatHotspots(s.hotspots)];
+        const passRows = [];
+        (s.texts || []).forEach(t => (t.passes || []).forEach(p => {
+          passRows.push([...base, t.title, p.pass, p.mode, p.evaluation, p.words, p.correctFirst, p.selfCorrections,
+            p.helped, p.adult, p.errors, p.seconds, ...tail]);
+        }));
+        if (!passRows.length) passRows.push([...base, "", "", "", "", "", "", "", "", "", "", "", ...tail]);
+        lines.push(...passRows);
+      });
+      const csv = lines.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+      const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `tandem-lesetrainer-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+
+    let pinMode = "enter"; // "enter" | "set"
+
+    function openTeacher() {
+      pauseReadingForModal();
+      const modal = document.getElementById("modal-teacher");
+      document.getElementById("teacher-content").classList.add("hidden");
+      document.getElementById("teacher-pin-gate").classList.remove("hidden");
+      document.getElementById("teacher-pin-error").classList.add("hidden");
+      const input = document.getElementById("teacher-pin-input");
+      input.value = "";
+      pinMode = store.pin ? "enter" : "set";
+      document.getElementById("teacher-pin-hint").textContent = store.pin
+        ? "Bitte geben Sie die Lehrkraft-PIN ein."
+        : "Beim ersten Öffnen legen Sie eine PIN fest. Sie schützt die Übersicht vor den Kindern.";
+      document.getElementById("teacher-pin-label").textContent = store.pin ? "PIN:" : "Neue PIN (mindestens 4 Ziffern):";
+      modal.classList.remove("hidden");
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function showTeacherContent() {
+      document.getElementById("teacher-pin-gate").classList.add("hidden");
+      document.getElementById("teacher-content").classList.remove("hidden");
+      document.getElementById("teacher-focus-select").value = state.teacherFocus;
+      document.getElementById("teacher-duration-select").value = String(state.sessionLimitMin);
+      const evalSel = document.getElementById("teacher-eval-select");
+      evalSel.value = state.evalMode;
+      evalSel.options[0].disabled = !recognitionAvailable;
+      if (!recognitionAvailable) evalSel.value = "manual";
+      document.getElementById("teacher-headphones").checked = state.headphones;
+      updateTeacherStats();
+      renderHistory();
+    }
+
+    function submitPin() {
+      const input = document.getElementById("teacher-pin-input");
+      const err = document.getElementById("teacher-pin-error");
+      const val = input.value.trim();
+      if (pinMode === "set") {
+        if (!/^\d{4,12}$/.test(val)) {
+          err.textContent = "Bitte mindestens 4 Ziffern eingeben.";
+          err.classList.remove("hidden");
+          return;
+        }
+        store.pin = val;
+        saveStore();
+        showTeacherContent();
+      } else if (val === store.pin) {
+        showTeacherContent();
+      } else {
+        err.textContent = "Die PIN stimmt nicht.";
+        err.classList.remove("hidden");
+        input.value = "";
+      }
+    }
+
+    function closeTeacher() {
+      document.getElementById("modal-teacher").classList.add("hidden");
+      resumeReadingAfterModal();
+    }
+
+    document.getElementById("btn-open-teacher").addEventListener("click", openTeacher);
+    document.getElementById("btn-submit-pin").addEventListener("click", submitPin);
+    document.getElementById("teacher-pin-input").addEventListener("keydown", (e) => { if (e.key === "Enter") submitPin(); });
+    document.getElementById("btn-cancel-pin").addEventListener("click", closeTeacher);
+
+    document.getElementById("btn-close-teacher").addEventListener("click", () => {
+      state.teacherFocus = document.getElementById("teacher-focus-select").value;
+      state.sessionLimitMin = Number(document.getElementById("teacher-duration-select").value);
+      state.evalMode = document.getElementById("teacher-eval-select").value;
+      state.headphones = document.getElementById("teacher-headphones").checked;
+      saveSettings();
+      closeTeacher();
+    });
+
+    document.getElementById("btn-export-csv").addEventListener("click", exportCsv);
+
+    document.getElementById("btn-change-pin").addEventListener("click", () => {
+      const p = prompt("Neue PIN (mindestens 4 Ziffern):");
+      if (p === null) return;
+      if (!/^\d{4,12}$/.test(p.trim())) { alert("Die PIN muss aus mindestens 4 Ziffern bestehen."); return; }
+      store.pin = p.trim();
+      saveStore();
+      alert("Die PIN wurde geändert.");
+    });
+
+    document.getElementById("btn-delete-data").addEventListener("click", () => {
+      if (!confirm("Wirklich alle gespeicherten Sitzungen auf diesem Gerät löschen? Die PIN und die Einstellungen bleiben erhalten.")) return;
+      store.sessions = [];
+      saveStore();
+      if (state.sessionId) persistSession(); // aktuelle Sitzung neu anlegen
+      renderHistory();
+    });
+
+    /*************************************************************************
+     * 13. START
+     *************************************************************************/
+    renderAvatars();
+    if (!recognitionAvailable) {
+      document.getElementById("mic-warning").classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
